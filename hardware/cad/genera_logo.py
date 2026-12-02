@@ -1,4 +1,4 @@
-# F.E.D.E. - genera docs/logo.svg con il robottino ricavato dalla forma esterna del telaio
+# F.E.D.E. - genera docs/logo.svg (tema chiaro) e docs/logo-dark.svg (tema scuro) con il robottino ricavato dalla forma esterna del telaio
 # (stesse quote e raccordi di fede_telaio.py, senza aperture interne), proiettato e ombreggiato in vettoriale.
 # Uso:  python hardware/cad/genera_logo.py
 import math, os, sys
@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from misure import CS_H
 
-OUT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "docs", "logo.svg")
+DOCS = os.path.join(os.path.dirname(os.path.dirname(HERE)), "docs")
 
 # --- quote del telaio (come in fede_telaio.py) ---
 W, D, T = 135.0, 108.0, 2.5
@@ -170,10 +170,21 @@ def main():
       <circle cx="{rv0 + 6.5:.2f}" cy="{-u0 - 4:.2f}" r="1.3" fill="#7dff8a"/>
     </g>"""
     sx, sy = proj((D / 2, W / 2, B1_BOT))
-    svg = TEMPLATE.replace("{SHADOW}", '<ellipse cx="%.1f" cy="%.1f" rx="112" ry="11" fill="#000" opacity="0.18" filter="url(#soft)"/>'
-                           % (sx, sy + 14)).replace("{BODY}", "\n".join(body)).replace("{FACE}", face)
-    open(OUT, "w", encoding="utf-8", newline="\n").write(svg)
-    print("ok", OUT, len(svg) // 1024, "KB")
+    for fn, th in THEMES.items():
+        svg = TEMPLATE.replace("{SHADOW}", '<ellipse cx="%.1f" cy="%.1f" rx="112" ry="11" fill="#000" opacity="%s" filter="url(#soft)"/>'
+                               % (sx, sy + 14, th["SHO"])).replace("{BODY}", "\n".join(body)).replace("{FACE}", face)
+        for k, v in th.items():
+            svg = svg.replace("{%s}" % k, v)
+        out = os.path.join(DOCS, fn)
+        open(out, "w", encoding="utf-8", newline="\n").write(svg)
+        print("ok", out, len(svg) // 1024, "KB")
+
+
+# colori della scritta e dell'ombra per tema chiaro e scuro (sfondi GitHub: #ffffff e #0d1117)
+THEMES = {
+    "logo.svg": {"T0": "#2a2f4a", "T1": "#11131c", "TSH": "0.35", "SUB": "#5d6275", "SMALL": "#9aa0b2", "SHO": "0.18"},
+    "logo-dark.svg": {"T0": "#ffffff", "T1": "#dde2ee", "TSH": "0.55", "SUB": "#c9d1d9", "SMALL": "#8b949e", "SHO": "0.55"},
+}
 
 
 TEMPLATE = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 632 230" width="632" height="230">
@@ -193,8 +204,8 @@ TEMPLATE = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 632 230" widt
       <stop offset="1" stop-color="#e8264f"/>
     </radialGradient>
     <linearGradient id="gText" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2a2f4a"/>
-      <stop offset="1" stop-color="#11131c"/>
+      <stop offset="0" stop-color="{T0}"/>
+      <stop offset="1" stop-color="{T1}"/>
     </linearGradient>
     <linearGradient id="gSwoosh" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#f5c518"/>
@@ -231,11 +242,11 @@ TEMPLATE = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 632 230" widt
   </g>
 
   <g font-family="Verdana, 'DejaVu Sans', Arial, sans-serif">
-    <text x="284" y="112" font-size="66" font-weight="bold" fill="#f5c518" opacity="0.35" letter-spacing="3" transform="translate(3 4)">F.E.D.E.</text>
+    <text x="284" y="112" font-size="66" font-weight="bold" fill="#f5c518" opacity="{TSH}" letter-spacing="3" transform="translate(3 4)">F.E.D.E.</text>
     <text x="284" y="112" font-size="66" font-weight="bold" fill="url(#gText)" letter-spacing="3">F.E.D.E.</text>
     <rect x="286" y="126" width="330" height="6" rx="3" fill="url(#gSwoosh)"/>
-    <text x="288" y="160" font-size="19" fill="#5d6275" letter-spacing="1.5">robot da compagnia</text>
-    <text x="288" y="186" font-size="13" fill="#9aa0b2" letter-spacing="1">ESP32  &#183;  stampa 3D  &#183;  open source</text>
+    <text x="288" y="160" font-size="19" fill="{SUB}" letter-spacing="1.5">robot da compagnia</text>
+    <text x="288" y="186" font-size="13" fill="{SMALL}" letter-spacing="1">ESP32  &#183;  stampa 3D  &#183;  open source</text>
   </g>
 </svg>
 """

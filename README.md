@@ -1,4 +1,9 @@
-<p align="center"><img src="docs/logo.svg" alt="F.E.D.E." width="600"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo.svg" alt="F.E.D.E." width="600">
+  </picture>
+</p>
 
 Robot da compagnia da scrivania con ESP32: occhi animati su display touch, radar di presenza, accelerometro e due ruote. Firmware Arduino e scocca stampabile in 3D, senza saldature.
 

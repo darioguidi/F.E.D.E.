@@ -1,7 +1,6 @@
 _tmp/
-FEDE_Fusion/v1_backup/
-FEDE_Fusion/v2_backup/
+hardware/_old/
+hardware/components/
+hardware/step/FEDE_assieme_componenti.step
 __pycache__/
 *.pyc
-F.E.D.E Components/
-FEDE_Fusion/FEDE_assieme_componenti.step

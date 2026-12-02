@@ -12,8 +12,10 @@ from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
 from OCP.BRepGProp import BRepGProp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = HERE
-COMP = os.path.join(os.path.dirname(HERE), "F.E.D.E Components")
+HW = os.path.dirname(HERE)                # cartella hardware/
+OUT_STEP = os.path.join(HW, "step")
+OUT_STL = os.path.join(HW, "stl")
+COMP = os.path.join(HW, "components")      # modelli dei componenti (solo in locale, non nella repo)
 
 W, D, T = 135.0, 108.0, 2.5               # +10 mm: radar accanto al display
 B1_BOT, B1_TOP, B2_FLOOR = 21.0, 51.0, 54.0
@@ -387,11 +389,11 @@ for name, wp in parts.items():
     bb = solid.BoundingBox()
     print(f"{name}: valido, volume {solid.Volume() / 1000:.1f} cm3, "
           f"ingombro {bb.xlen:.1f} x {bb.ylen:.1f} x {bb.zlen:.1f} mm, solidi {len(wp.solids().vals())}")
-    cq.exporters.export(wp, os.path.join(OUT, name + ".step"))
-    cq.exporters.export(wp, os.path.join(OUT, name + ".stl"), tolerance=0.02, angularTolerance=0.1)
+    cq.exporters.export(wp, os.path.join(OUT_STEP, name + ".step"))
+    cq.exporters.export(wp, os.path.join(OUT_STL, name + ".stl"), tolerance=0.02, angularTolerance=0.1)
     asm.add(wp, name=name, color=cq.Color(*yellow[name], 1))
     full.add(wp, name=name, color=cq.Color(*yellow[name], 0.6))
-asm.save(os.path.join(OUT, "FEDE_telaio_assemblato.step"))
+asm.save(os.path.join(OUT_STEP, "FEDE_telaio_assemblato.step"))
 ccol = {"servo": (0.17, 0.18, 0.23), "ruota": (0.1, 0.1, 0.1), "shield": (0.16, 0.62, 0.56), "ruotino": (0.75, 0.75, 0.75),
         "radar": (0.18, 0.49, 0.2), "display": (0.78, 0.16, 0.16), "esp32": (0.1, 0.1, 0.1), "spina": (0.5, 0.5, 0.5),
         "breadboard": (0.95, 0.95, 0.9), "mpu": (0.08, 0.4, 0.75)}
@@ -400,5 +402,5 @@ for cn, cs in comp.items():
         cs = display_vis
     col = next(v for k, v in ccol.items() if cn.startswith(k))
     full.add(cs, name=cn, color=cq.Color(*col, 1))
-full.save(os.path.join(OUT, "FEDE_assieme_componenti.step"))
+full.save(os.path.join(OUT_STEP, "FEDE_assieme_componenti.step"))
 print("ZTOP", round(ZTOP, 2), "XTOP", round(XTOP, 2), "larghezza con ruote", round(W + 2 * (7.6 + WHEEL_W), 1))

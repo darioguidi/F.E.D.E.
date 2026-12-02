@@ -50,7 +50,7 @@ def head():
 
 
 PIECES = [
-    ("base", rbox(0, D, 0, W, B1_BOT, B1_TOP, RF).faces("<Z").edges().fillet(RB), "#eaa900"),
+    ("base", rbox(0, D, 0, W, B1_BOT, B1_TOP, RF).faces("<Z").edges().chamfer(1.5), "#eaa900"),
     ("testa", head(), "#f7c21a"),
     ("tettuccio", rbox(XTOP, D, 0, W, ZTOP, ZTOP + 3, RF).faces(">Z").edges().fillet(RT), "#ffd23c"),
 ]

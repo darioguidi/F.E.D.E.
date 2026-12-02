@@ -28,6 +28,16 @@ Robot da compagnia da scrivania con ESP32: occhi animati su display touch, radar
 2. Stampa i 3 pezzi in [`hardware/stl/`](hardware/stl/).
 3. Collega e carica il firmware seguendo [`firmware/FEDE/README.md`](firmware/FEDE/README.md).
 
+## Stampa
+Tutti i pezzi si stampano senza supporti, gia' orientati negli STL:
+| Pezzo | Sul piatto |
+|---|---|
+| `FEDE_blocco1_base` | fondo (smusso a 45 gradi) |
+| `FEDE_blocco2_testa` | incastro inferiore: il fondo scende a 45 gradi |
+| `FEDE_tettuccio` | faccia superiore (STL gia' capovolto) |
+
+Viteria: 3 viti autofilettanti M3 x 12 per fissare la testa alla base (dall'interno della testa), 2 viti M3 x 6 per il ruotino, le viti M2 dei servo.
+
 ## Rigenerare il telaio
 Serve Python con `cadquery`. Le quote dei componenti sono in [`hardware/cad/misure.py`](hardware/cad/misure.py): si prendono con il calibro seguendo la scheda [`hardware/misure.md`](hardware/misure.md).
 

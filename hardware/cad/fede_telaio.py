@@ -252,9 +252,30 @@ mx = XB - 12.0
 comp["mpu6050"] = shape_of(bx(mx - MPU[1] / 2, mx + MPU[1] / 2, YB - MPU[0] / 2, YB + MPU[0] / 2, mz, mz + MPU[2])
                            .union(bx(mx - 2, mx + 2, YB - 2, YB + 2, mz + MPU[2], mz + MPU[2] + MPU_COMP_H)))
 
+def rrloft(i0, z0, i1, z1):
+    """Tronco tra due rettangoli raccordati (impronta del telaio rientrata di i0 a quota z0 e di i1 a quota z1)."""
+    def sk(i, z):
+        return cq.Sketch().rect(D - 2 * i, W - 2 * i).vertices().fillet(RF - i).moved(cq.Location(cq.Vector(D / 2, W / 2, z)))
+    return cq.Workplane("XY").placeSketch(sk(i0, z0), sk(i1, z1)).loft()
+
+
+# giunto base / testa (v4): sede a 45 gradi, cosi' il fondo della testa si stampa senza sbalzi
+JW = 1.0                                  # piano d'appoggio esterno della parete del blocco 1
+JH = T - JW                               # altezza (= larghezza) dello smusso a 45 gradi
+CH_B = 1.5                                # smusso 45 gradi sul bordo inferiore del blocco 1 (al posto del raccordo)
+# viti M3 tra blocco 1 e blocco 2: dall'interno della testa, nel fondo, fino alle colonne del blocco 1
+SCREWS = [(T + 4.5, T + 4.5), (T + 4.5, W - T - 4.5), (D - T - 4.5, W - T - 4.5)]
+BOSS_R, PILOT_R, CLEAR_R = 3.5, 1.25, 1.7   # colonna, foro per autofilettante M3, foro passante M3
+BOSS_TOP = B1_TOP - 3 - 0.1               # 0,1 mm sotto l'incastro della testa
+
 # ===================== BLOCCO 1: base motrice =====================
-b1 = rbox(0, D, 0, W, B1_BOT, B1_TOP, RF).faces("<Z").edges().fillet(RB)
+# FIX v4: smusso a 45 gradi sul bordo che tocca il piatto (il raccordo R5 partiva in orizzontale)
+b1 = rbox(0, D, 0, W, B1_BOT, B1_TOP, RF).faces("<Z").edges().chamfer(CH_B)
 b1 = b1.cut(rbox(T, D - T, T, W - T, ZF, B1_TOP + 1, RF - T))
+b1 = b1.cut(rrloft(JW, B1_TOP + 0.01, T + 0.01, B1_TOP - JH))   # sede a 45 gradi per la testa
+for sx_, sy_ in SCREWS:
+    b1 = b1.union(cyl(BOSS_R, (sx_, sy_, ZF - 0.01), (0, 0, 1), BOSS_TOP - ZF + 0.01))
+    b1 = b1.cut(cyl(PILOT_R, (sx_, sy_, BOSS_TOP - 10), (0, 0, 1), 10.1))
 # servo: rinforzo interno, sede dell'aletta a filo esterno, foro del corpo, fori guida M2 (1,6 mm)
 sx0, sx1 = SVX - SV_FL_L / 2, SVX + SV_FL_L / 2
 hr = SV_HOLE_D / 2
@@ -317,8 +338,12 @@ floor = rbox(0, D, 0, W, B1_TOP, B2_FLOOR, RF)
 # FIX v3: incastro verso il blocco 1 PIENO (prima era un anello da 1,5 mm che sporgeva sotto il fondo:
 # in stampa il pezzo poggiava solo sull'anello e il fondo restava sospeso a 3 mm dal piatto).
 # Ora il fondo scende tutto fino a B1_TOP - 3 dentro le pareti del blocco 1: si stampa con il fondo sul piatto.
-plug = rbox(T + G, D - T - G, T + G, W - T - G, B1_TOP - 3, B1_TOP + 0.01, RF - T - G)
-floor = floor.union(plug)
+# FIX v4: tra fondo e incastro c'era un bordo sospeso di 2,8 mm su tutto il giro a 3 mm dal piatto.
+# Ora il fondo scende con uno smusso a 45 gradi (sbalzo orizzontale residuo 1,3 mm) che entra nella sede del blocco 1.
+plug = rbox(T + G, D - T - G, T + G, W - T - G, B1_TOP - 3, B1_TOP - JH + 0.01, RF - T - G)
+floor = floor.union(plug).union(rrloft(JW + G, B1_TOP + 0.01, T + G, B1_TOP - JH))
+for sx_, sy_ in SCREWS:                   # fori passanti per le viti verso il blocco 1
+    floor = floor.cut(cyl(CLEAR_R, (sx_, sy_, B1_TOP - 4), (0, 0, 1), B2_FLOOR - B1_TOP + 5))
 # tasca sopra la 18650 (la cima della batteria arriva a z 49,3): larga 12 mm, gioco 0,5 mm
 floor = floor.cut(bx(SH_X0 - SH_BAT_WC - 5.75, SH_X0 - SH_BAT_WC + 5.75,
                      SH_Y0 + SH_BAT_LC - BAT_L / 2 - 0.8, SH_Y0 + SH_BAT_LC + BAT_L / 2 + 0.8,
@@ -337,19 +362,20 @@ b2 = b2.cut(sbox(WIN_U[0], WIN_U[1], -T - 3, 1, RD_V - 6.5, RD_V + 6.5))
 for sgn in (-1, 1):
     ve = RD_V + sgn * RD[0] / 2
     va, vb = sorted((ve - sgn * 1.2, ve + sgn * 3.0))
-    b2 = b2.union(sbox(RD_U0 - 3, U_TOP, -0.5, RD_N + RD[2] + 2.0, va, vb)
+    b2 = b2.union(sbox(-1.0, U_TOP, -0.5, RD_N + RD[2] + 2.0, va, vb)      # FIX v4: guide fino al fondo
                   .cut(sbox(RD_U0 - 0.3, U_TOP + 1, RD_N - 0.25, RD_N + RD[2] + 0.25,
                             *sorted((ve - sgn * 1.3, ve + sgn * 0.3)))))
 # guide del display: si infila dall'alto lungo il frontale
 e = DSP_U - DSP_PCB[1] / 2
 vL, vR = DSP_V - DSP_PCB[0] / 2, DSP_V + DSP_PCB[0] / 2
 nb = 0.2 + DSP_GLASS + DSP_PCB[2]                     # retro del PCB
-b2 = b2.union(sbox(e - 2.3, e - 0.3, -0.5, nb + 1.8, vL + 1, vR - 1))           # appoggio inferiore
+# FIX v4: appoggio e guide partono dal fondo (prima erano mensole sospese a 5,5 mm dal fondo)
+b2 = b2.union(sbox(-1.0, e - 0.3, -0.5, nb + 1.8, vL + 1, vR - 1))              # appoggio inferiore
 for v0_, v1_ in ((vL + 1, DSP_V + DSP_SD[0] - 1), (DSP_V + DSP_SD[1] + 1, vR - 1)):     # labbro inferiore, libero sullo slot SD
     b2 = b2.union(sbox(e - 0.3, e + 1.5, nb + 0.3, nb + 1.8, v0_, v1_))
-b2 = b2.union(sbox(e - 2.3, U_TOP, -0.5, nb + 1.8, vL - 0.3 - 2, vL - 0.3))     # guida sinistra
+b2 = b2.union(sbox(-1.0, U_TOP, -0.5, nb + 1.8, vL - 0.3 - 2, vL - 0.3))       # guida sinistra
 b2 = b2.union(sbox(e - 0.3, U_TOP, nb + 0.3, nb + 1.8, vL - 0.3, vL + 1.5))     # labbro sinistro
-b2 = b2.union(sbox(e - 2.3, U_TOP, -0.5, nb, vR + 0.3, vR + 2.3))               # battuta destra (pettine libero)
+b2 = b2.union(sbox(-1.0, U_TOP, -0.5, nb, vR + 0.3, vR + 2.3))                 # battuta destra (pettine libero)
 # culla ESP32 rovesciato: 2 binari sotto i bordi, sponde laterali, battute di testa
 for sg in (-1, 1):
     # binario sul bordo esterno del PCB, oltre le code dei pin (|x - XE| <= 13,12)
@@ -439,7 +465,9 @@ for name, wp in parts.items():
     print(f"{name}: valido, volume {solid.Volume() / 1000:.1f} cm3, "
           f"ingombro {bb.xlen:.1f} x {bb.ylen:.1f} x {bb.zlen:.1f} mm, solidi {len(wp.solids().vals())}")
     cq.exporters.export(wp, os.path.join(OUT_STEP, name + ".step"))
-    cq.exporters.export(wp, os.path.join(OUT_STL, name + ".stl"), tolerance=0.02, angularTolerance=0.1)
+    # STL gia' orientati per la stampa: il tettuccio va capovolto (faccia superiore sul piatto)
+    wps = wp.rotate((0, 0, 0), (1, 0, 0), 180) if name == "FEDE_tettuccio" else wp
+    cq.exporters.export(wps, os.path.join(OUT_STL, name + ".stl"), tolerance=0.02, angularTolerance=0.1)
     asm.add(wp, name=name, color=cq.Color(*yellow[name], 1))
     full.add(wp, name=name, color=cq.Color(*yellow[name], 0.6))
 asm.save(os.path.join(OUT_STEP, "FEDE_telaio_assemblato.step"))

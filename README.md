@@ -1,4 +1,4 @@
-# F.E.D.E.
+<p align="center"><img src="docs/logo.svg" alt="F.E.D.E." width="600"></p>
 
 Robot da compagnia da scrivania con ESP32: occhi animati su display touch, radar di presenza, accelerometro e due ruote. Firmware Arduino e scocca stampabile in 3D, senza saldature.
 
@@ -16,11 +16,12 @@ Robot da compagnia da scrivania con ESP32: occhi animati su display touch, radar
 | Cartella | Contenuto |
 |---|---|
 | [`firmware/FEDE/`](firmware/FEDE/) | Sketch Arduino (`FEDE.ino`, `config.h`, `frasi.h`) e guida a collegamenti, installazione e taratura |
-| [`hardware/cad/`](hardware/cad/) | `fede_telaio.py`: genera il telaio con CadQuery |
+| [`hardware/cad/`](hardware/cad/) | `fede_telaio.py`: genera il telaio con CadQuery; `misure.py`: quote dei componenti |
+| [`hardware/misure.md`](hardware/misure.md) | Scheda delle misure da prendere sui componenti reali |
 | [`hardware/stl/`](hardware/stl/) | Pezzi da stampare: base, testa, tettuccio |
 | [`hardware/step/`](hardware/step/) | Gli stessi pezzi in STEP, per Fusion 360 |
 | [`hardware/componenti.md`](hardware/componenti.md) | Lista componenti con link (AliExpress e Amazon.it) |
-| [`docs/`](docs/) | Immagini e anteprima HTML |
+| [`docs/`](docs/) | Logo (`hardware/cad/genera_logo.py`), anteprima del telaio (`hardware/cad/render_anteprima.py`) e anteprima HTML |
 
 ## Guida rapida
 1. Compra i componenti della [lista](hardware/componenti.md).
@@ -28,7 +29,7 @@ Robot da compagnia da scrivania con ESP32: occhi animati su display touch, radar
 3. Collega e carica il firmware seguendo [`firmware/FEDE/README.md`](firmware/FEDE/README.md).
 
 ## Rigenerare il telaio
-Serve Python con `cadquery`. I modelli 3D dei componenti non sono nella repo: vanno messi in `hardware/components/`.
+Serve Python con `cadquery`. Le quote dei componenti sono in [`hardware/cad/misure.py`](hardware/cad/misure.py): si prendono con il calibro seguendo la scheda [`hardware/misure.md`](hardware/misure.md).
 
 ```
 python hardware/cad/fede_telaio.py

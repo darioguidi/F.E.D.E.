@@ -1,0 +1,75 @@
+F.E.D.E. - LISTA COMPONENTI (nessuna saldatura)
+================================================
+
+1) ESP32 38 pin
+   Titolo: ESP32-DevKitC core board 38Pin ESP32-WROOM-32D/32U
+   Variante: ESP32S-CP2102-TYPE C
+   Link: https://www.aliexpress.com/item/1005006994279053.html
+   Prezzo: ~4,6 EUR
+
+2) Display 2.4"
+   Titolo: TFT 2.4" ILI9341 SPI con touch, 14 pin saldati
+   Link: https://www.aliexpress.com/item/1005007038377189.html
+   Prezzo: ~8,1 EUR
+
+3) 2x FS90R + ruote
+   Titolo: 4Sets Feetech FS90R Servo ... Plastic Wheel
+   Variante: servo + ruota
+   Link: https://www.aliexpress.com/item/1005007614288642.html
+   Prezzo: ~5,9 EUR
+
+4) Ruotino
+   Titolo: CY-15A ball caster (scegli CY-15A, non CY-15H)
+   Link: https://www.aliexpress.com/item/1005011871562706.html
+   Prezzo: ~5,5 EUR
+
+5) Shield 18650
+   Titolo: WeMos D1 ESP32 18650 Battery Charger Shield Board V3 Micro USB Type-C 5V 2A/3V 1A
+   Variante: Type-C
+   Link: https://www.aliexpress.com/item/32846043161.html
+   Prezzo: ~4,8 EUR
+
+6) Batteria
+   Titolo: Original Molicel P30B 18650 Battery 30A 3.7V 3000mAh
+   Variante: senza linguette (65 mm, non protetta)
+   Link: https://www.aliexpress.com/item/1005006816240419.html
+   Prezzo: ~11 EUR
+
+7) Breadboard
+   Titolo: SYB-170 mini breadboard 170 punti
+   Link: https://www.aliexpress.com/item/1005003696682131.html
+   Prezzo: ~0,3 EUR
+
+8) Cavi M-F / F-F
+   Titolo: Dupont 20 cm
+   Link: https://www.aliexpress.com/item/1005009071621102.html
+   Prezzo: ~1,5 EUR
+
+9) Cavi M-M
+   Titolo: 20Pin Dupont Line Male To Male ... 20cm
+   Variante: M-M 20 cm
+   Link: https://www.aliexpress.com/item/1005006996497323.html
+   Prezzo: ~1,9 EUR
+
+10) Radar (segue la persona: posizione destra/sinistra + distanza)
+   Titolo: HLK-LD2450 24G MM Wave Human Motion Tracking Radar Sensor Module
+   Variante: "LD2450 module+wire" (cavo 1,5 mm 4 pin -> Dupont femmina, niente saldature)
+   Link: https://it.aliexpress.com/item/1005006136129139.html
+   Prezzo: ~4-8 EUR (da verificare sulla variante)
+   Solo cavo (se manca): https://www.aliexpress.com/item/1005008157632345.html
+
+11) MPU-6050
+   Titolo: Modulo GY-521 MPU-6050 Sensore giroscopio accelerometro IMU 6 assi (Snvi, 21 x 16 mm, 8 pin)
+   Variante: SOLO se c'e' "saldato/welded" (altrimenti chiedere al venditore di saldare i pin dritti)
+   Link: https://it.aliexpress.com/item/1005007989748804.html
+   Prezzo: ~1,4 EUR
+   Se non saldato: Amazon Joy-it B082ZFL2VS (pin saldati, 8,98 EUR)
+
+12) Cavo USB
+   Titolo: Flat Flexible ... Angled 90 Degree Usb Male to Type C Male charging and Data Cable
+   Variante: 10 cm, USB-A "up", USB-C diritto
+   Link: https://www.aliexpress.com/item/1005008147165415.html
+   Prezzo: ~3,2 EUR
+
+------------------------------------------------
+TOTALE: ~54 EUR (prezzi "a partire da")

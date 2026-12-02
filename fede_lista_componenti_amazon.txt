@@ -1,0 +1,83 @@
+F.E.D.E. - LISTA COMPONENTI AMAZON.IT (nessuna saldatura)
+=========================================================
+Prezzi letti su amazon.it il 06/10/2026 senza login (Prime "probabile" = spedito da Amazon)
+!! = differenza rispetto al telaio / alla lista AliExpress
+
+1) ESP32 38 pin
+   Titolo: AYWHP ESP-WROOM-32, CP2102, Tipo-C, 38 PIN, versione saldata
+   Link: https://www.amazon.it/dp/B0DG8JFY3C
+   Prezzo: 9,99 EUR - Prime probabile
+   Nota: la descrizione dice anche "Micro USB" e 50 x 25,4 mm -> controllare foto/recensioni prima di comprare
+   Alt: https://www.amazon.it/dp/B0DCGCPK1G - 9,99 EUR (USB e misure non indicate)
+
+2) Display 2.4"
+   Titolo: LAFVIN 2.4" TFT LCD Touch 320x240 SPI ILI9341, slot SD, con penna
+   Link: https://www.amazon.it/dp/B0CQ81WRRG
+   Prezzo: 16,99 EUR - Prime probabile
+   Nota: una recensione segnala chip diverso (ST7796S) ricevuto
+   Alt: ARCELI 2pz ILI9341 + XPT2046 - https://www.amazon.it/dp/B0CPJ5XYZR - 19,99 EUR (2 pz)
+
+3) 2x FS90R + ruote
+   Titolo: Geekstory Feetech FS90R 360 gradi + ruota RC (confezione da 4)
+   Link: https://www.amazon.it/dp/B079FRHBTR
+   Prezzo: 36,99 EUR (4 set) - Prime probabile
+   Ruota 56 x 8 mm: identica al telaio
+   Alt economica: DIYmalls FS90R + ruota (2 set) - https://www.amazon.it/dp/B086ZGTLZB - 23,98 EUR
+                  !! ruota 60 mm: telaio da adattare
+
+4) Ruotino
+   Titolo: Othmro Ball Transfer Unit, variante CY-15A nylon 1 pz
+   Link: https://www.amazon.it/dp/B0824KZQTM
+   Prezzo: 10,36 EUR - no Prime
+
+5) Shield 18650
+   Titolo: DollaTek 18650 Battery Shield V3 ESP32
+   Link: https://www.amazon.it/dp/B07HC4SF76
+   Prezzo: 9,99 EUR - Prime probabile
+   !! ingresso MICRO USB: la versione Type-C a 1 cella NON esiste su Amazon.it
+      (il telaio ha l'apertura per il Type-C -> serve modifica, e la ricarica non sarebbe USB-C)
+   Evitare: B09JKVSQWB (titolo "Type-C" ma e' Micro USB)
+
+6) Batteria (non ricontrollata)
+   Molicel P30B originali: NON disponibili su Amazon.it
+   Ripiego: EFEST 3500mAh 20A flat top (2 pz) - https://www.amazon.it/dp/B0GFJTR42J
+   Prezzo: 34,67 EUR (2 pz) - no Prime
+
+7) Breadboard
+   Titolo: Velleman mini breadboard 4 x 170 punti
+   Link: https://www.amazon.it/dp/B07C9D6LWT
+   Prezzo: 6,07 EUR (4 pz) - Prime probabile
+
+8+9) Cavi Dupont M-M / M-F / F-F
+   Titolo: ELEGOO 120 pz Kit Cavetti Dupont 20 cm (40 M-M, 40 M-F, 40 F-F)
+   Link: https://www.amazon.it/dp/B01N40EK6M
+   Prezzo: 9,99 EUR - Prime probabile
+
+10) Radar LD2450
+   Titolo: VIDOO Hi-Link HLK-LD2450 Radar 24GHz ... Test Kit A (modulo + cavo 1,5 mm 4 pin + antenna)
+   Link: https://www.amazon.it/dp/B0H1TR9P8N
+   Prezzo: 15,30 EUR - no Prime, consegna 27 ott - 3 nov
+   Nota: non e' scritto se il cavo finisce con Dupont femmina (standard Hi-Link: si)
+   Alt: JMT kit con cavo - https://www.amazon.it/dp/B0CQ2P4RVP - 13,41 EUR, consegna 10-16 dic
+   Evitare: Paradisetronic B0G4RSYD5V (senza cavo)
+
+11) MPU-6050
+   Titolo: Joy-it MPU6050 (GY-521), pin saldati
+   Link: https://www.amazon.it/dp/B082ZFL2VS
+   Prezzo: 8,98 EUR - no Prime
+   !! pin piegati a 90 gradi: sulla breadboard il modulo sta in piedi
+   Alt pin dritti saldati: 6 pz GY-521 pre-saldato - https://www.amazon.it/dp/B0FDJY9GZP - prezzo non visibile
+
+12) Cavo USB
+   Titolo: HUHANGGod USB 3.0 (A angolato UP) -> USB-C dritto, 25 cm, variante "USB3.0 Up"
+   Link: https://www.amazon.it/dp/B0DYN2ZQ7J
+   Prezzo: 10,22 EUR - Prime non confermato
+   !! 25 cm tondo (AliExpress: 10 cm piatto): va arrotolato nel telaio
+   Alt: LANMINGLEL piatto 30 cm "up" - https://www.amazon.it/dp/B0DNH9KW1X - 13,49 EUR
+
+------------------------------------------------
+TOTALE (voci principali, senza batteria):  ~134,9 EUR
+  + batteria EFEST (2 pz):                 ~169,6 EUR
+  con servo DIYmalls (ruote 60 mm):        ~121,9 EUR (senza batteria)
+
+CONFRONTO: AliExpress ~54 EUR + spedizioni/dazi

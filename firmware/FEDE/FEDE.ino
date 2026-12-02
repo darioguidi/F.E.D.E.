@@ -1,6 +1,6 @@
 // F.E.D.E. - firmware ESP32
-// Occhi animati, modalita' FERMO/GIRO, reazione allo scossone, sonno/risveglio col radar,
-// carezza sul touch, frasi casuali sullo schermo.
+// Occhi animati, modalita' FERMO/GIRO, reazione allo scossone, sonno/risveglio col radar LD2450
+// (gli occhi seguono la persona), carezza sul touch, frasi casuali sullo schermo.
 #include <SPI.h>
 #include <Wire.h>
 #include <Adafruit_GFX.h>
@@ -298,12 +298,79 @@ void aggiornaSensori(unsigned long now) {
   }
 }
 
-// ---------- Radar e frasi ----------
+// ---------- Radar HLK-LD2450 ----------
+// Trama di 30 byte: AA FF 03 00 | 3 bersagli x 8 byte | 55 CC.
+// Bersaglio: x, y (mm), velocita' (cm/s), risoluzione; bit 15 = 1 -> positivo, 0 -> negativo.
+HardwareSerial radar(2);
+bool radarVisto = false;                 // c'e' qualcuno entro RADAR_MAX_MM
+int radarX = 0, radarY = 0;              // posizione della persona piu' vicina (mm)
+unsigned long radarUltimoBersaglio = 0, radarUltimaTrama = 0;
+
+int16_t ld2450Valore(uint8_t lo, uint8_t hi) {
+  uint16_t r = lo | (hi << 8);
+  int16_t v = r & 0x7FFF;
+  return (r & 0x8000) ? v : -v;
+}
+
+void radarDecodifica(const uint8_t *t, unsigned long now) {
+  radarUltimaTrama = now;
+  long migliore = -1;
+  for (int i = 0; i < 3; i++) {
+    const uint8_t *b = t + 4 + i * 8;
+    bool vuoto = true;
+    for (int k = 0; k < 8; k++) if (b[k]) { vuoto = false; break; }
+    if (vuoto) continue;
+    int x = ld2450Valore(b[0], b[1]), y = ld2450Valore(b[2], b[3]);
+    long d2 = (long)x * x + (long)y * y;
+    if (d2 > (long)RADAR_MAX_MM * RADAR_MAX_MM) continue;
+    if (migliore < 0 || d2 < migliore) { migliore = d2; radarX = x; radarY = y; }
+  }
+  if (migliore >= 0) { radarVisto = true; radarUltimoBersaglio = now; }
+  if (RADAR_DEBUG && migliore >= 0) {
+    static unsigned long ultimaStampa = 0;
+    if (now - ultimaStampa > 500) { ultimaStampa = now; Serial.printf("radar x=%d y=%d mm\n", radarX, radarY); }
+  }
+}
+
+void radarLeggi(unsigned long now) {
+  static const uint8_t INTESTAZIONE[4] = {0xAA, 0xFF, 0x03, 0x00};
+  static uint8_t trama[30];
+  static int n = 0;
+  while (radar.available()) {
+    uint8_t b = radar.read();
+    if (n < 4) {                          // aggancio all'intestazione
+      if (b == INTESTAZIONE[n]) trama[n++] = b;
+      else if (b == INTESTAZIONE[0]) { trama[0] = b; n = 1; }
+      else n = 0;
+      continue;
+    }
+    trama[n++] = b;
+    if (n == 30) {
+      n = 0;
+      if (trama[28] == 0x55 && trama[29] == 0xCC) radarDecodifica(trama, now);
+    }
+  }
+  if (radarVisto && now - radarUltimoBersaglio > RADAR_PERSO_MS) radarVisto = false;
+}
+
+// ---------- Presenza e frasi ----------
 void aggiornaPresenza(unsigned long now) {
-  bool presente = digitalRead(RADAR_OUT) == HIGH;
-  if (presente) ultimaPresenza = now;
-  if (dormendo && presente) svegliati(now);
+  static bool avvisato = false;
+  radarLeggi(now);
+  if (!avvisato && now > 5000 && now - radarUltimaTrama > 5000) {
+    avvisato = true;
+    Serial.println("Radar LD2450: nessun dato (controlla TX del radar -> GPIO 34 e i 5V)");
+  }
+  if (radarVisto) ultimaPresenza = now;
+  if (dormendo && radarVisto) svegliati(now);
   else if (!dormendo && now - ultimaPresenza > DORMI_DOPO_MS) addormentati();
+
+  // occhi verso la persona: angolo orizzontale -> spostamento delle pupille
+  if (RADAR_SEGUI && radarVisto && !dormendo && radarY > 0) {
+    float ang = atan2((float)(RADAR_VERSO_X * radarX), (float)radarY) * RAD_TO_DEG;   // 0 = davanti
+    sguardoTarget = constrain(ang / 45.0f * 25.0f, -25.0f, 25.0f);
+    prossimoSguardo = now + 800;          // niente sguardi casuali mentre la segue
+  }
 }
 
 void aggiornaFrasi(unsigned long now) {
@@ -317,7 +384,7 @@ void aggiornaFrasi(unsigned long now) {
 void setup() {
   Serial.begin(115200);
   randomSeed(esp_random());
-  pinMode(RADAR_OUT, INPUT);
+  radar.begin(RADAR_BAUD, SERIAL_8N1, RADAR_RX, RADAR_TX);
 
   tft.begin(40000000);
   tft.setRotation(1);                     // orizzontale 320x240

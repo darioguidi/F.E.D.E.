@@ -15,8 +15,16 @@
 #define I2C_SCL   22
 #define MPU_ADDR  0x68
 
-// ---- Radar LD2410C (solo pin OUT) ----
-#define RADAR_OUT 34
+// ---- Radar HLK-LD2450 (seriale 256000 baud, livelli 3,3 V) ----
+// TX del radar -> GPIO 34 (RX dell'ESP32). L'RX del radar non serve.
+#define RADAR_RX      34
+#define RADAR_TX      17          // uscita seriale dell'ESP32 verso il radar: non collegata
+#define RADAR_BAUD    256000
+#define RADAR_MAX_MM  2000        // persona piu' lontana di cosi' = non presente
+#define RADAR_PERSO_MS 1500       // senza bersagli per questo tempo = nessuno
+#define RADAR_SEGUI   true        // gli occhi seguono la persona
+#define RADAR_VERSO_X 1           // se gli occhi guardano dalla parte sbagliata metti -1
+#define RADAR_DEBUG   false       // true = stampa i bersagli sul monitor seriale (115200)
 
 // ---- Servo FS90R (rotazione continua) ----
 #define SERVO_SX  25

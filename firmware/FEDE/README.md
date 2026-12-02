@@ -6,7 +6,7 @@
 - **Tocco lungo** (1,5 s): passa dalla modalità **FERMO** alla modalità **GIRO** e viceversa. In GIRO fa brevi spostamenti casuali.
 - **Scossone**: occhi a X e una frase buffa; i motori si fermano.
 - **Sollevato o inclinato**: si arrabbia e ferma i motori.
-- **Radar**: se non vede nessuno per 1 minuto si addormenta; si sveglia quando lei si avvicina.
+- **Radar LD2450**: se non vede nessuno entro 2 m per 1 minuto si addormenta; si sveglia quando lei si avvicina. Da sveglio gli occhi la seguono.
 - **Frasi spontanee**: ne mostra una ogni 3-7 minuti.
 
 ## Collegamenti
@@ -18,7 +18,7 @@
 | Touch | T_CLK / T_DIN / T_DO | GPIO 18 / 23 / 19 (in comune col display) |
 | Touch | T_CS / T_IRQ | GPIO 5 / non collegato |
 | MPU6050 | VCC / GND / SDA / SCL | 3V3 / GND / GPIO 21 / GPIO 22 |
-| LD2410C | VCC / GND / OUT | 5V dello shield / GND / GPIO 34 |
+| LD2450 | 5V / GND / TX / RX | 5V dello shield / GND / GPIO 34 / non collegato |
 | Servo SX | rosso / marrone / arancio | 5V dello shield / GND / GPIO 25 |
 | Servo DX | rosso / marrone / arancio | 5V dello shield / GND / GPIO 26 |
 | ESP32 | USB | uscita USB dello shield (cavo a gomito) |
@@ -43,3 +43,9 @@
 - **Niente audio**: nel carrello non c'è un altoparlante, quindi le frasi compaiono sullo schermo. Per la voce serve un modulo MAX98357A con un piccolo speaker.
 - **Niente sensori anticaduta**: in modalità GIRO **può cadere dalla scrivania**. Per ora usala solo sul pavimento o su una superficie ampia. Per risolvere servono 2 sensori TCRT5000.
 - **Niente LLM**: le frasi sono fisse. Si può aggiungere più avanti via Wi-Fi.
+
+## Radar LD2450
+- Comunica via seriale a 256000 baud: il **TX** del radar va al GPIO 34. Non ha un pin OUT.
+- **Occhi che guardano dalla parte sbagliata**: in `config.h` metti `RADAR_VERSO_X` a `-1`.
+- **Distanza utile**: `RADAR_MAX_MM` (2000 = 2 m). Oltre, la persona non conta.
+- **Verifica**: metti `RADAR_DEBUG` a `true`, apri il monitor seriale a 115200 e muoviti davanti al radar: compaiono le coordinate. Se dopo 5 s compare "nessun dato", controlla il cavo TX e i 5V.

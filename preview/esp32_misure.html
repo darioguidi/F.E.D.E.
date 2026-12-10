@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>F.E.D.E. - ESP32 38 pin (misure)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: Segoe UI, Arial, sans-serif; background: #eef1f4; }
+  #view { position: absolute; inset: 0 0 0 300px; }
+  #ui { position: absolute; top: 0; left: 0; bottom: 0; width: 300px; box-sizing: border-box; padding: 16px;
+        background: #fff; border-right: 1px solid #ddd; overflow-y: auto; font-size: 13px; color: #222; }
+  h1 { font-size: 17px; margin: 0 0 2px; }
+  .sub { color: #777; margin: 0 0 12px; font-size: 12px; }
+  h2 { font-size: 13px; margin: 16px 0 6px; text-transform: uppercase; color: #555; letter-spacing: .5px; }
+  label { display: block; margin: 8px 0 2px; }
+  .btns button { margin: 2px 2px 2px 0; padding: 4px 8px; border: 1px solid #bbb; background: #f6f6f6; border-radius: 4px; cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 2px 4px; border-bottom: 1px solid #eee; vertical-align: top; }
+  td:last-child { text-align: right; font-weight: 600; white-space: nowrap; }
+  .m { color: #1a7f37; } .d { color: #b35900; }
+  .lbl { font: 600 11px Segoe UI, Arial; padding: 1px 4px; border-radius: 3px; background: rgba(255,255,255,.9); border: 1px solid #888; white-space: nowrap; }
+  .lbl.m { border-color: #1a7f37; } .lbl.d { border-color: #b35900; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>ESP32 38 pin</h1>
+  <p class="sub">Sul tavolo, modulo metallico in alto, presa USB a destra. Pin rivolti verso il basso.</p>
+  <label><input id="dup" type="checkbox" checked> Mostra cavi Dupont</label>
+  <label><input id="dims" type="checkbox" checked> Mostra quote</label>
+  <h2>Viste</h2>
+  <div class="btns">
+    <button data-v="34">3/4</button>
+    <button data-v="top">Alto</button>
+    <button data-v="side">Lato USB</button>
+    <button data-v="front">Lato lungo</button>
+  </div>
+  <h2>Quote (mm)</h2>
+  <table id="tab"></table>
+  <p class="sub" style="margin-top:8px"><span class="m">Verde</span> = misurato da te oggi.<br>
+  <span class="d">Arancio</span> = da datasheet o stimato, da confermare.</p>
+</div>
+<div id="view"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+// x = lunghezza (0 = lato antenna, L = lato USB), z = larghezza, y = altezza (0 = fondo PCB)
+const Q = {
+  L: [49, 'm'], W: [25, 'm'], T: [1.6, 'd'], row: [20, 'm'], pinDown: [9.5, 'm'], hdrH: [2.5, 'd'],
+  wroom: [[25.5, 18, 3.2], 'd'], usb: [['Type-C', 9, 1.5, 3.2], 'm'], dupL: [14, 'm'],
+};
+const v = k => Q[k][0];
+const L = v('L'), W = v('W'), T = v('T');
+const rows = [
+  ['Scheda L x P', `${L} x ${W}`, 'm'],
+  ['File di pin: distanza tra i centri', v('row'), 'm'],
+  ['Pin: verso il basso, sporgenza', v('pinDown'), 'm'],
+  ['Modulo metallico L x P x H', v('wroom').join(' x ') + ' ?', 'd'],
+  ['Presa USB: tipo', v('usb')[0], 'm'],
+  ['Presa USB: sporgenza oltre la scheda', v('usb')[2], 'm'],
+  ['Dupont infilato', v('dupL'), 'm'],
+];
+document.getElementById('tab').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td class="${r[2]}">${r[1]}</td></tr>`).join('');
+
+const host = document.getElementById('view');
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef1f4);
+const cam = new THREE.PerspectiveCamera(35, 1, 1, 3000);
+const ren = new THREE.WebGLRenderer({ antialias: true }); host.appendChild(ren.domElement);
+const lab = new CSS2DRenderer(); Object.assign(lab.domElement.style, { position: 'absolute', top: '0', pointerEvents: 'none' }); host.appendChild(lab.domElement);
+const ctl = new OrbitControls(cam, ren.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
+const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(60, 120, 120); scene.add(dl);
+const M = (c, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, side: THREE.DoubleSide, ...x });
+function box(x0, x1, y0, y1, z0, z1, mat, par = scene) { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); par.add(m); return m; }
+const grid = new THREE.GridHelper(200, 40, 0xaaaaaa, 0xd5d9de); grid.position.set(L / 2, -v('pinDown') - v('dupL') - 14, W / 2); scene.add(grid);
+
+box(0, L, 0, T, 0, W, M(0x1b1b1b));                                                   // PCB
+const [wl, ww, wh] = v('wroom');
+box(0, wl, T, T + wh, W / 2 - ww / 2, W / 2 + ww / 2, M(0xb8bcc2, { metalness: .7, roughness: .35 }));   // modulo
+const [, uw, uo, uh] = v('usb');
+box(L - 7.5, L + uo, T, T + uh, W / 2 - uw / 2, W / 2 + uw / 2, M(0xc0c0c0, { metalness: .8, roughness: .3 }));  // USB
+for (const s of [-1, 1]) for (const dx of [6, 10]) box(L - dx - 1.5, L - dx + 1.5, T, T + 1.5, W / 2 + s * 6 - 1.5, W / 2 + s * 6 + 1.5, M(0x777777));  // BOOT/EN
+const dup = new THREE.Group(); scene.add(dup);
+const cols = [0xd32f2f, 0x1976d2, 0x388e3c, 0xfbc02d, 0x7b1fa2, 0xf57c00, 0x455a64];
+for (const zc of [W / 2 - v('row') / 2, W / 2 + v('row') / 2]) {
+  box(1.5, 1.5 + 19 * 2.54, -v('hdrH'), 0, zc - 1.27, zc + 1.27, M(0x111111));
+  for (let i = 0; i < 19; i++) {
+    const x = 1.5 + 1.27 + i * 2.54;
+    box(x - .32, x + .32, -v('pinDown'), -v('hdrH'), zc - .32, zc + .32, M(0xd4af37, { metalness: .8, roughness: .3 }));
+    box(x - 1.2, x + 1.2, -v('pinDown') - v('dupL') + 6, -v('pinDown') + 6 - 0.01 - 6 + 6, zc - 1.2, zc + 1.2, M(0x222222), dup);
+    box(x - .5, x + .5, -v('pinDown') - v('dupL') - 10, -v('pinDown') - v('dupL') + 6, zc - .5, zc + .5, M(cols[i % 7]), dup);
+  }
+}
+
+// quote
+const dimG = new THREE.Group(); scene.add(dimG);
+const lm = new THREE.LineBasicMaterial({ color: 0x333333 });
+const line = (a, c) => dimG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, c]), lm));
+function label(t, c, p) { const d = document.createElement('div'); d.className = 'lbl ' + c; d.textContent = t; const o = new CSS2DObject(d); o.position.copy(p); dimG.add(o); }
+const V = THREE.Vector3, yT = T + wh + 1;
+function dimX(y, z, x0, x1, t, c) { line(new V(x0, y, z), new V(x1, y, z)); for (const x of [x0, x1]) line(new V(x, y, z - 1.5), new V(x, y, z + 1.5)); label(t, c, new V((x0 + x1) / 2, y, z - 3)); }
+function dimZ(y, x, z0, z1, t, c) { line(new V(x, y, z0), new V(x, y, z1)); for (const z of [z0, z1]) line(new V(x - 1.5, y, z), new V(x + 1.5, y, z)); label(t, c, new V(x - 6, y, (z0 + z1) / 2)); }
+function dimY(x, z, y0, y1, t, c) { line(new V(x, y0, z), new V(x, y1, z)); for (const y of [y0, y1]) line(new V(x - 1.5, y, z), new V(x + 1.5, y, z)); label(t, c, new V(x + 5, (y0 + y1) / 2, z)); }
+dimX(yT, -5, 0, L, `${L}`, 'm');
+dimZ(yT, -5, 0, W, `${W}`, 'm');
+dimZ(-v('hdrH') - 1, L + 6, W / 2 - v('row') / 2, W / 2 + v('row') / 2, `${v('row')} tra le file`, 'm');
+dimY(L + 4, W + 3, 0, -v('pinDown'), `pin ${v('pinDown')}`, 'm');
+label(`USB ${v('usb')[0]}`, 'm', new V(L + 4, T + uh + 2, W / 2));
+label('modulo WROOM', 'd', new V(wl / 2, T + wh + 2, W / 2));
+
+document.getElementById('dup').onchange = e => dup.visible = e.target.checked;
+document.getElementById('dims').onchange = e => { dimG.visible = e.target.checked; lab.domElement.style.display = e.target.checked ? '' : 'none'; };
+const C = new V(L / 2, -8, W / 2);
+const VIEWS = { '34': [-80, 90, 140], top: [0.01, 200, 0.01], side: [190, 10, 0.01], front: [0.01, 10, 200] };
+function setView(k) { cam.position.copy(C).add(new V(...VIEWS[k])); ctl.target.copy(C); ctl.update(); }
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+setView('34');
+function resize() { const w = host.clientWidth, h = host.clientHeight; ren.setSize(w, h); lab.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); lab.render(scene, cam); });
+</script>
+</body>
+</html>

@@ -20,12 +20,14 @@ OUT_STEP = os.path.join(HW, "step")
 OUT_STL = os.path.join(HW, "stl")
 
 W, D, T = 135.0, 108.0, 2.5               # +10 mm: radar accanto al display
-B1_BOT, B1_TOP, B2_FLOOR = CS_H, 51.0, 54.0   # fondo del blocco 1 = faccia di appoggio del ruotino
+B1_BOT = CS_H                               # fondo del blocco 1 = faccia di appoggio del ruotino
+B1_TOP, B2_FLOOR = B1_BOT + 30.0, B1_BOT + 33.0   # altezze relative al fondo: se cambia il ruotino si sposta tutto
 ZF = B1_BOT + 3                           # piano interno blocco 1
 PL, ANG = 64.0, 15.0
 RF, RB, RT = 10.0, 5.0, 2.5
 G = 0.3                                   # gioco incastri tra pezzi stampati
 CL = 0.4                                  # gioco attorno ai componenti
+MARG = 0.6                                # gioco per lato dove le misure sono prese con la squadretta (+-0,5)
 a = math.radians(ANG); s, c = math.sin(a), math.cos(a)
 ZTOP = B2_FLOOR + PL * c
 XTOP = PL * s
@@ -38,10 +40,12 @@ PAD = 3.0                                 # rinforzo interno fiancata per le vit
 SVX = AX + SV_OFF                         # centro del corpo del servo lungo x
 WHEEL_IN = SV_TOP_H - T + 0.1             # faccia interna della ruota: fuori dalla fiancata (mozzo sulla torretta)
 # shield 18650 Type-C di traverso sul retro, ruotato di 180 gradi: Type-C e pulsante verso la parete
-SH_RAIL = 2.0
+SH_RAIL = 2.0                             # altezza rialzi interni (oggi usata solo per i rialzi del ruotino)
+SH_POST_H = SH_UNDER + 0.5                # colonnine dello shield: PCB 0,5 mm sopra i componenti sotto
+SH_POST_D = 6.0                           # colonnine: diametro (6,5 finirebbe a 0,15 mm dalla parete)
 SH_X0 = D - T - 0.6                       # bordo lato Type-C (w = 0) a 0,6 mm dalla parete
 SH_Y0 = 20.0                              # bordo lato USB-A del PCB (l = 0)
-SH_Z0 = ZF + SH_RAIL + SH_UNDER + 0.05    # faccia inferiore del PCB (h = 0)
+SH_Z0 = ZF + SH_POST_H                    # faccia inferiore del PCB (h = 0), appoggiata sulle colonnine
 # ruotino CY-15A
 CX = 85.0
 # radar LD2450 sul frontale, a sinistra del display, lato lungo lungo il pendio
@@ -150,7 +154,7 @@ def shield():
                             (0, 1, 0), BAT_L))                                                             # batteria
     parts = parts.union(shb(SH_USBA_WC - SH_USBA_W / 2, SH_USBA_WC + SH_USBA_W / 2,
                             -SH_USBA_OUT, 8.2, SH_PCB_T, SH_PCB_T + SH_USBA_H))                            # presa USB-A
-    parts = parts.union(shb(SH_W - 5.5, SH_W, SH_SW[0], SH_SW[1], SH_PCB_T, SH_PCB_T + SH_SW_H))           # interruttore
+    parts = parts.union(shb(-0.5, 4.0, SH_SW[0], SH_SW[1], SH_PCB_T, SH_PCB_T + SH_SW_H))                 # tasto di accensione (lato Type-C, sopra il PCB)
     return shape_of(parts)
 
 
@@ -171,14 +175,11 @@ def lbox(u0, u1, n0, n1, v0, v1):
 def ld2450():
     w, h, t = RD
     u0, n0, v = RD_U0, RD_N, RD_V
-    up = u0 + 1.25 - RD_PLUG_OUT                                                                   # punta della spina
     parts = lbox(u0, u0 + h, n0, n0 + t, v - w / 2, v + w / 2)
     parts = parts.union(lbox(u0 + 3, u0 + h - 3, n0 - RD_FRONT_H, n0, v - 6, v + 6))               # antenne / chip
     parts = parts.union(lbox(u0 + 11, u0 + 33, n0 + t, n0 + t + RD_BACK_H, v - 6, v + 6))          # componenti retro
-    parts = parts.union(lbox(u0 + 33, u0 + 43, n0 + t, n0 + t + 8.0, v - 5, v + 5))             # pettine 2x4 (stima)
-    parts = parts.union(lbox(u0 + 1.25, u0 + 7.25, n0 + t, n0 + t + 3.7, v - 4.55, v + 4.55))   # presa 1,5 mm
-    parts = parts.union(lbox(up, u0 + 1.25, n0 + t, n0 + t + 3.7, v - 4.5, v + 4.5))            # spina
-    parts = parts.union(lbox(up - 3.5, up, n0 + t, n0 + t + 10.0, v - 4.5, v + 4.5))            # cavo verso dietro
+    # pin perpendicolari al retro (5 mm, misurati) + Dupont F infilati (14): ingombro generoso in fondo alla scheda
+    parts = parts.union(lbox(u0 + 30, u0 + h - 1, n0 + t, n0 + t + RD_PIN + DUPONT_H, v - 6, v + 6))
     return place(shape_of(parts), SLOPE, SLOPE_O)
 
 
@@ -246,11 +247,17 @@ comp["spina_usba"] = shape_of(bx(ua_x0, ua_x1, ua_y0, ua_y1, SH_Z0 + 0.5, ua_z1)
 # breadboard appoggiata sul fondo del blocco 2
 bb_z1 = B2_FLOOR + 0.1 + BB[2]
 comp["breadboard"] = shape_of(bx(XB - BB[0] / 2, XB + BB[0] / 2, YB - BB[1] / 2, YB + BB[1] / 2, B2_FLOOR + 0.1, bb_z1))
-# MPU innestato nella breadboard: PCB sopra il pettine, sulla meta' anteriore
-mz = bb_z1 + MPU_PIN_H + 0.1
-mx = XB - 12.0
-comp["mpu6050"] = shape_of(bx(mx - MPU[1] / 2, mx + MPU[1] / 2, YB - MPU[0] / 2, YB + MPU[0] / 2, mz, mz + MPU[2])
-                           .union(bx(mx - 2, mx + 2, YB - 2, YB + 2, mz + MPU[2], mz + MPU[2] + MPU_COMP_H)))
+# cavi Dupont maschi infilati dall'alto nella breadboard: 20 mm liberi sopra (foto 2026-12-10)
+comp["breadboard_cavi"] = shape_of(bx(XB - BB[0] / 2 + 2, XB + BB[0] / 2 - 2, YB - BB[1] / 2 + 2, YB + BB[1] / 2 - 2,
+                                      bb_z1 + 0.05, bb_z1 + 20))
+# MPU NON nella breadboard: appoggiato sul fondo del blocco 2 in una sede, pin dritti verso l'alto con Dupont F
+MX, MY = 58.0, 16.0                       # centro: lato lungo lungo y, pettine sul bordo verso il retro (+x)
+MPU_POST = 3.0                            # colonnine M3: PCB sopra le code dei pin
+mz = B2_FLOOR + MPU_POST
+comp["mpu6050"] = shape_of(bx(MX - MPU[1] / 2, MX + MPU[1] / 2, MY - MPU[0] / 2, MY + MPU[0] / 2, mz, mz + MPU[2])
+                           .union(bx(MX - 2, MX + 2, MY - 2, MY + 2, mz + MPU[2], mz + MPU[2] + MPU_COMP_H))
+                           .union(bx(MX + MPU[1] / 2 - 2.6, MX + MPU[1] / 2 - 0.1, MY - 10.2, MY + 10.2,
+                                     mz + MPU[2], mz + MPU[2] + 2.5 + DUPONT_H)))
 
 def rrloft(i0, z0, i1, z1):
     """Tronco tra due rettangoli raccordati (impronta del telaio rientrata di i0 a quota z0 e di i1 a quota z1)."""
@@ -284,9 +291,9 @@ for side in (0, 1):
     yi0, yi1 = (T, T + PAD) if side == 0 else (W - T - PAD, W - T)
     b1 = b1.union(bx(sx0 - 3, sx1 + 3, yi0, yi1, ZF, AZ + SV_BODY_W / 2 + 3))
     yp0, yp1 = (-1, T) if side == 0 else (W - T, W + 1)
-    b1 = b1.cut(bx(sx0 - CL / 2, sx1 + CL / 2, yp0, yp1, AZ - SV_BODY_W / 2 - CL / 2, AZ + SV_BODY_W / 2 + CL / 2))
-    b1 = b1.cut(bx(SVX - SV_BODY_L / 2 - CL, SVX + SV_BODY_L / 2 + CL, yw0 - 1, yw1 + 1,
-                   AZ - SV_BODY_W / 2 - CL, AZ + SV_BODY_W / 2 + CL))
+    b1 = b1.cut(bx(sx0 - MARG, sx1 + MARG, yp0, yp1, AZ - SV_BODY_W / 2 - MARG, AZ + SV_BODY_W / 2 + MARG))   # sede alette
+    b1 = b1.cut(bx(SVX - SV_BODY_L / 2 - MARG, SVX + SV_BODY_L / 2 + MARG, yw0 - 1, yw1 + 1,
+                   AZ - SV_BODY_W / 2 - MARG, AZ + SV_BODY_W / 2 + MARG))
     for sg in (-1, 1):                       # asola tra interasse minimo e massimo
         for hd in SV_HOLE:
             b1 = b1.cut(cyl(hr, (SVX + sg * hd / 2, yw0 - 1, AZ), (0, 1, 0), T + PAD + 2))
@@ -295,17 +302,17 @@ for side in (0, 1):
 # fondo aperto sotto il corpo dei servo (con ruote da 56 il corpo scende a 0,75 mm dal fondo)
 for yy0, yy1 in ((T + PAD, T + 20), (W - T - 20, W - T - PAD)):
     b1 = b1.cut(bx(SVX - SV_BODY_L / 2 - 1, SVX + SV_BODY_L / 2 + 1, yy0, yy1, B1_BOT - 1, ZF + 0.01))
-# shield: 2 binari, battute avanti e ai lati (w = distanza dal bordo lato Type-C)
-for wm in (SH_TC_DEPTH + 1.0, 25.3):      # primo binario oltre la presa Type-C sotto il PCB
-    b1 = b1.union(bx(SH_X0 - wm - 3, SH_X0 - wm, SH_Y0 + 0.5, SH_Y0 + SH_L - 0.3, ZF, ZF + SH_RAIL))
-b1 = b1.union(bx(SH_X0 - SH_W - CL - 2, SH_X0 - SH_W - CL, SH_Y0 + 30, SH_Y0 + 60, ZF, ZF + SH_RAIL + 5))   # battuta avanti
-for wm0, wm1 in ((0.3, 4.3), (25.3, 28.8)):
-    b1 = b1.union(bx(SH_X0 - wm1, SH_X0 - wm0, SH_Y0 + SH_L + CL, SH_Y0 + SH_L + CL + 2, ZF, ZF + SH_RAIL + 5))
-    b1 = b1.union(bx(SH_X0 - wm1, SH_X0 - wm0, SH_Y0 - CL - 2, SH_Y0 - CL, ZF, ZF + SH_RAIL + 5))
-# aperture sul retro: presa Type-C e pulsante laterale
-yc, yh = SH_Y0 + (SH_TC[0] + SH_TC[1]) / 2, (SH_TC[1] - SH_TC[0]) / 2 + 3.1
-b1 = b1.cut(bx(D - T - 1, D + 1, yc - yh, yc + yh, SH_Z0 - 3.5, SH_Z0 + 5.5))
-b1 = b1.cut(bx(D - T - 1, D + 1, SH_Y0 + SH_BTN[0] - 2, SH_Y0 + SH_BTN[1] + 2, SH_Z0 - 3.5, SH_Z0 + 5.5))
+# shield: 4 colonnine nei fori d'angolo del PCB, foro guida 2,5 mm per viti autofilettanti M3 (profondo 6)
+for wh in (SH_HOLE_E, SH_PCB_W - SH_HOLE_E):
+    for lh in (SH_HOLE_E, SH_L - SH_HOLE_E):
+        b1 = b1.union(cyl(SH_POST_D / 2, (SH_X0 - wh, SH_Y0 + lh, ZF - 0.01), (0, 0, 1), SH_POST_H + 0.01))
+        b1 = b1.cut(cyl(1.25, (SH_X0 - wh, SH_Y0 + lh, SH_Z0 - 6), (0, 0, 1), 6.1))
+# aperture sul retro, larghe SH_CUT_W: presa Type-C (sotto il PCB) e tasto di accensione (sopra il PCB), stesso lato
+yc = SH_Y0 + (SH_TC[0] + SH_TC[1]) / 2
+b1 = b1.cut(bx(D - T - 1, D + 1, yc - SH_CUT_W / 2, yc + SH_CUT_W / 2, ZF - 1.5, SH_Z0 + 4.0))   # alta: margine se i fori stampati vengono piu' alti
+yc = SH_Y0 + (SH_SW[0] + SH_SW[1]) / 2
+b1 = b1.cut(bx(D - T - 1, D + 1, yc - SH_CUT_W / 2, yc + SH_CUT_W / 2,
+               SH_Z0 + SH_PCB_T - 2.5, SH_Z0 + SH_PCB_T + SH_SW_H + 6))
 # ruotino: fori ciechi per viti autofilettanti M3 x 6 (2,5 mm, profondi 4,5) con rialzi interni
 for yy in (W / 2 - CS_HOLE / 2, W / 2 + CS_HOLE / 2):
     b1 = b1.union(cyl(3.5, (CX, yy, ZF - 0.01), (0, 0, 1), SH_RAIL))
@@ -349,7 +356,7 @@ floor = floor.cut(bx(SH_X0 - SH_BAT_WC - 5.75, SH_X0 - SH_BAT_WC + 5.75,
                      SH_Y0 + SH_BAT_LC - BAT_L / 2 - 0.8, SH_Y0 + SH_BAT_LC + BAT_L / 2 + 0.8,
                      B1_TOP - 4, SH_Z0 + SH_TOP + 0.5))
 # passacavi: davanti (servo + radar), dietro a destra (cavo USB piatto)
-floor = floor.cut(bx(22, 42, W / 2 - 8, W / 2 + 8, B1_TOP - 4, B2_FLOOR + 1))
+floor = floor.cut(bx(19, 45, W / 2 - 10, W / 2 + 10, B1_TOP - 4, B2_FLOOR + 1))   # 26 x 20: passano i connettori dei servo
 floor = floor.cut(rbox(ua_x0 - 2, ua_x1 + 2, T + 2.5, YE - ESP_L / 2 - ESP_ECL - 2.5, B1_TOP - 4, B2_FLOOR + 1, 2))
 b2 = body.union(floor)
 # finestra laterale (fianco destro, davanti alla breadboard)
@@ -361,10 +368,10 @@ b2 = b2.cut(sbox(WIN_U[0], WIN_U[1], -T - 3, 1, DSP_V + DSP_ACT_OFF - DSP_ACT[0]
 b2 = b2.cut(sbox(WIN_U[0], WIN_U[1], -T - 3, 1, RD_V - 6.5, RD_V + 6.5))
 for sgn in (-1, 1):
     ve = RD_V + sgn * RD[0] / 2
-    va, vb = sorted((ve - sgn * 1.2, ve + sgn * 3.0))
+    va, vb = sorted((ve - sgn * 1.2, ve + sgn * (MARG + 2.7)))
     b2 = b2.union(sbox(-1.0, U_TOP, -0.5, RD_N + RD[2] + 2.0, va, vb)      # FIX v4: guide fino al fondo
-                  .cut(sbox(RD_U0 - 0.3, U_TOP + 1, RD_N - 0.25, RD_N + RD[2] + 0.25,
-                            *sorted((ve - sgn * 1.3, ve + sgn * 0.3)))))
+                  .cut(sbox(RD_U0 - 0.3, U_TOP + 1, RD_N - 0.25, RD_N + RD[2] + 0.4,
+                            *sorted((ve - sgn * 1.3, ve + sgn * MARG)))))
 # guide del display: si infila dall'alto lungo il frontale
 e = DSP_U - DSP_PCB[1] / 2
 vL, vR = DSP_V - DSP_PCB[0] / 2, DSP_V + DSP_PCB[0] / 2
@@ -373,13 +380,13 @@ nb = 0.2 + DSP_GLASS + DSP_PCB[2]                     # retro del PCB
 b2 = b2.union(sbox(-1.0, e - 0.3, -0.5, nb + 1.8, vL + 1, vR - 1))              # appoggio inferiore
 for v0_, v1_ in ((vL + 1, DSP_V + DSP_SD[0] - 1), (DSP_V + DSP_SD[1] + 1, vR - 1)):     # labbro inferiore, libero sullo slot SD
     b2 = b2.union(sbox(e - 0.3, e + 1.5, nb + 0.3, nb + 1.8, v0_, v1_))
-b2 = b2.union(sbox(-1.0, U_TOP, -0.5, nb + 1.8, vL - 0.3 - 2, vL - 0.3))       # guida sinistra
-b2 = b2.union(sbox(e - 0.3, U_TOP, nb + 0.3, nb + 1.8, vL - 0.3, vL + 1.5))     # labbro sinistro
-b2 = b2.union(sbox(-1.0, U_TOP, -0.5, nb, vR + 0.3, vR + 2.3))                 # battuta destra (pettine libero)
+b2 = b2.union(sbox(-1.0, U_TOP, -0.5, nb + 1.8, vL - MARG - 2, vL - MARG))     # guida sinistra
+b2 = b2.union(sbox(e - 0.3, U_TOP, nb + 0.3, nb + 1.8, vL - MARG, vL + 1.5))     # labbro sinistro
+b2 = b2.union(sbox(-1.0, U_TOP, -0.5, nb, vR + MARG, vR + MARG + 2))           # battuta destra (pettine libero)
 # culla ESP32 rovesciato: 2 binari sotto i bordi, sponde laterali, battute di testa
 for sg in (-1, 1):
     # binario sul bordo esterno del PCB, oltre le code dei pin (|x - XE| <= 13,12)
-    hw, hl = ESP_W / 2 + CL, ESP_L / 2 + ESP_ECL
+    hw, hl = ESP_W / 2 + MARG, ESP_L / 2 + ESP_ECL
     r_in = ESP_ROW / 2 + 1.2                   # binario oltre le code dei pin
     b2 = b2.union(bx(XE + r_in if sg > 0 else XE - hw, XE + hw if sg > 0 else XE - r_in,
                      YE - hl + 2, YE + hl - 2, B2_FLOOR, ZE - 2 - 0.05))
@@ -395,6 +402,12 @@ for sx in (-1, 1):
         cx_, cy_ = XB + sx * hx, YB + sy * hy
         b2 = b2.union(bx(min(cx_, cx_ + sx * 1.5), max(cx_, cx_ + sx * 1.5), min(cy_, cy_ - sy * 7), max(cy_, cy_ - sy * 7), B2_FLOOR, B2_FLOOR + 3))
         b2 = b2.union(bx(min(cx_, cx_ - sx * 7), max(cx_, cx_ - sx * 7), min(cy_, cy_ + sy * 1.5), max(cy_, cy_ + sy * 1.5), B2_FLOOR, B2_FLOOR + 3))
+
+# MPU: 2 colonnine (fori 3 mm a MPU_HOLE di distanza, sul lato lungo opposto al pettine), foro guida 1,6 per M2 autofilettante
+for sy in (-1, 1):
+    hx_, hy_ = MX - MPU[1] / 2 + MPU_HOLE_E, MY + sy * MPU_HOLE / 2
+    b2 = b2.union(cyl(2.75, (hx_, hy_, B2_FLOOR - 0.01), (0, 0, 1), MPU_POST + 0.01))
+    b2 = b2.cut(cyl(0.8, (hx_, hy_, B2_FLOOR - 2), (0, 0, 1), MPU_POST + 2.1))   # vite M2 nel foro da 3: 0,5 di gioco
 
 # ===================== TETTUCCIO =====================
 roof = rbox(XTOP, D, 0, W, ZTOP, ZTOP + 3, RF).faces(">Z").edges().fillet(RT)
@@ -478,4 +491,22 @@ for cn, cs in comp.items():
     col = next(v for k, v in ccol.items() if cn.startswith(k))
     full.add(cs, name=cn, color=cq.Color(*col, 1))
 full.save(os.path.join(OUT_STEP, "FEDE_assieme_componenti.step"))
+
+# anteprima 3D (preview/fede_preview.html): pezzi e componenti in posizione di montaggio, STL leggeri + elenco
+import json
+OUT_PRV = os.path.join(os.path.dirname(HW), "preview", "modello")
+os.makedirs(OUT_PRV, exist_ok=True)
+prv = []
+for name, wp in parts.items():
+    cq.exporters.export(wp, os.path.join(OUT_PRV, name + ".stl"), tolerance=0.1, angularTolerance=0.3)
+    prv.append({"file": name + ".stl", "group": name, "color": yellow[name], "shell": True})
+for cn, cs in comp.items():
+    cq.exporters.export(cq.Workplane().add(cs), os.path.join(OUT_PRV, cn + ".stl"), tolerance=0.1, angularTolerance=0.3)
+    grp = "FEDE_tettuccio" if cn.startswith("radar") else "FEDE_blocco2_testa" if cn.startswith(
+        ("display", "esp32", "spina_usbc", "breadboard", "mpu")) else "FEDE_blocco1_base"
+    prv.append({"file": cn + ".stl", "group": grp, "color": next(v for k, v in ccol.items() if cn.startswith(k)), "shell": False})
+with open(os.path.join(OUT_PRV, "modello.json"), "w", encoding="utf-8") as fh:
+    json.dump({"parti": prv, "ztop": round(ZTOP, 1), "larghezza": W, "profondita": D,
+               "larghezza_ruote": round(W + 2 * (WHEEL_IN + WHEEL_W), 1), "altezza": round(ZTOP + 3, 1),
+               "ruota": WHEEL_D, "da_terra": B1_BOT}, fh, indent=1)
 print("ZTOP", round(ZTOP, 2), "XTOP", round(XTOP, 2), "larghezza con ruote", round(W + 2 * (WHEEL_IN + WHEEL_W), 1))

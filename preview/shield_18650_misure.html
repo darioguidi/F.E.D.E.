@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>F.E.D.E. - Shield 18650 (misure)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: Segoe UI, Arial, sans-serif; background: #eef1f4; }
+  #view { position: absolute; inset: 0 0 0 300px; }
+  #ui { position: absolute; top: 0; left: 0; bottom: 0; width: 300px; box-sizing: border-box; padding: 16px;
+        background: #fff; border-right: 1px solid #ddd; overflow-y: auto; font-size: 13px; color: #222; }
+  h1 { font-size: 17px; margin: 0 0 2px; }
+  .sub { color: #777; margin: 0 0 12px; font-size: 12px; }
+  h2 { font-size: 13px; margin: 16px 0 6px; text-transform: uppercase; color: #555; letter-spacing: .5px; }
+  label { display: block; margin: 8px 0 2px; }
+  .btns button { margin: 2px 2px 2px 0; padding: 4px 8px; border: 1px solid #bbb; background: #f6f6f6; border-radius: 4px; cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 2px 4px; border-bottom: 1px solid #eee; vertical-align: top; }
+  td:last-child { text-align: right; font-weight: 600; white-space: nowrap; }
+  .m { color: #1a7f37; } .d { color: #b35900; }
+  .lbl { font: 600 11px Segoe UI, Arial; padding: 1px 4px; border-radius: 3px; background: rgba(255,255,255,.9); border: 1px solid #888; white-space: nowrap; }
+  .lbl.m { border-color: #1a7f37; } .lbl.d { border-color: #b35900; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>Shield 18650</h1>
+  <p class="sub">Visto come lo hai misurato: sul tavolo, presa USB-A a sinistra. Il lato lungo con USB-C e tasto e' quello verso di te.</p>
+  <label><input id="wall" type="checkbox" checked> Mostra parete del telaio con i fori</label>
+  <label><input id="dims" type="checkbox" checked> Mostra quote</label>
+  <h2>Viste</h2>
+  <div class="btns">
+    <button data-v="34">3/4</button>
+    <button data-v="front">Lato prese</button>
+    <button data-v="top">Alto</button>
+    <button data-v="left">Lato USB-A</button>
+  </div>
+  <h2>Quote (mm)</h2>
+  <table id="tab"></table>
+  <p class="sub" style="margin-top:8px"><span class="m">Verde</span> = misurato da te oggi.<br>
+  <span class="d">Arancio</span> = da datasheet o stimato, da confermare.</p>
+  <h2>Fori nella parete</h2>
+  <ul style="padding-left:16px;margin:4px 0">
+    <li>USB-C (sotto la scheda): foro largo 18, centrato a 75 dal lato USB-A.</li>
+    <li>Tasto (sopra la scheda): foro largo 18, centrato a 11 dal lato USB-A.</li>
+  </ul>
+</div>
+<div id="view"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+// x = lungo la scheda (0 = bordo sinistro, lato USB-A); z = verso di te (0 = bordo lato prese); y = altezza dal tavolo
+const Q = {
+  L: [99.3, 'm'], W: [29.3, 'm'], T: [1.6, 'd'], under: [3.0, 'd'], total: [25, 'm'],
+  tc: [[70.3, 80.3], 'm'], tcH: [3.2, 'd'], sw: [[6.3, 16.3], 'm'], swH: [3.5, 'd'],
+  usbaW: [12.5, 'd'], usbaWC: [13.6, 'd'], usbaH: [5.6, 'd'], usbaOut: [1.0, 'm'],
+  holder: [[77, 20.7], 'd'], batD: [18, 'd'], batL: [65, 'd'], hole: [18, 'm'],
+};
+const v = k => Q[k][0];
+const rows = [
+  ['Scheda L x P', `${v('L')} x ${v('W')}`, 'm'],
+  ['Altezza totale dal tavolo', v('total'), 'm'],
+  ['Spazio sotto la scheda', v('under') + ' ?', 'd'],
+  ['USB-C (sotto), dal lato USB-A', `${v('tc')[0]} - ${v('tc')[1]}`, 'm'],
+  ['Tasto (sopra), dal lato USB-A', `${v('sw')[0]} - ${v('sw')[1]}`, 'm'],
+  ['USB-C e tasto', 'stesso lato', 'm'],
+  ['USB-A: sporgenza a sinistra', v('usbaOut'), 'm'],
+  ['Spina USB-A con cavo: sporgenza dalla scheda', '11', 'm'],
+  ['Fori per viti: 4 negli angoli, diam.', '4', 'm'],
+  ['Centro foro dai due bordi', '~2,8', 'm'],
+];
+document.getElementById('tab').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td class="${r[2]}">${r[1]}</td></tr>`).join('');
+
+const host = document.getElementById('view');
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef1f4);
+const cam = new THREE.PerspectiveCamera(35, 1, 1, 3000);
+const ren = new THREE.WebGLRenderer({ antialias: true }); host.appendChild(ren.domElement);
+const lab = new CSS2DRenderer(); Object.assign(lab.domElement.style, { position: 'absolute', top: '0', pointerEvents: 'none' }); host.appendChild(lab.domElement);
+const ctl = new OrbitControls(cam, ren.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
+const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(60, 120, 120); scene.add(dl);
+const M = (c, o = 1) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, side: THREE.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o >= 1 });
+function box(x0, x1, y0, y1, z0, z1, mat) { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); return m; }
+const grid = new THREE.GridHelper(200, 40, 0xaaaaaa, 0xd5d9de); grid.position.set(50, 0, 15); scene.add(grid);
+
+const L = v('L'), W = v('W'), p0 = v('under'), p1 = p0 + v('T');
+// root specchiato in z: il lato prese finisce verso chi guarda, USB-A a sinistra
+const root = new THREE.Group(); root.scale.z = -1; root.position.z = W; scene.add(root);
+const sh = new THREE.Group(); root.add(sh);
+sh.add(box(0, L, p0, p1, 0, W, M(0x1d1d1d)));                                  // scheda nera
+for (const hx of [2.8, L - 2.8]) for (const hz of [2.8, W - 2.8]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, v('T') + .2, 24), M(0xd4af37)); h.position.set(hx, (p0 + p1) / 2, hz); sh.add(h); }
+const [hl, hw] = v('holder'), hx0 = 99.3 - 8 - hl, bz = W / 2;               // portabatteria (posizione stimata)
+sh.add(box(hx0, hx0 + hl, p1, p1 + 4, bz - hw / 2, bz + hw / 2, M(0x111111)));
+const bat = new THREE.Mesh(new THREE.CylinderGeometry(v('batD') / 2, v('batD') / 2, v('batL'), 48), M(0x2e8b57));
+bat.rotation.z = Math.PI / 2; bat.position.set(hx0 + hl / 2, v('total') - v('batD') / 2, bz); sh.add(bat);
+const [t0, t1] = v('tc'); sh.add(box(t0, t1, p0 - v('tcH'), p0, -0.5, 7.3, M(0xbfc4c9)));          // USB-C sotto
+const [s0, s1] = v('sw'); sh.add(box(s0, s1, p1, p1 + v('swH'), -0.8, 4, M(0xffffff)));             // tasto sopra
+const uc0 = v('usbaWC'); sh.add(box(-11, -1.8, p1 - 1, p1 + 7.5, uc0 - 7.6, uc0 + 7.6, M(0x222222)));   // spina USB-A a gomito, 11 dalla scheda
+const uc = v('usbaWC'); sh.add(box(-v('usbaOut'), 9, p1, p1 + v('usbaH'), uc - v('usbaW') / 2, uc + v('usbaW') / 2, M(0xbfc4c9))); // USB-A
+
+// parete del telaio davanti al lato prese, con due fori larghi
+const wall = new THREE.Group(); root.add(wall);
+const wm = M(0xf5c518, .35), WZ0 = -3.1, WZ1 = -0.6, H = 32, hw2 = v('hole') / 2;
+const cTC = (t0 + t1) / 2, cSW = (s0 + s1) / 2;
+const hTC = [cTC - hw2, cTC + hw2, 0, p0 + 2], hSW = [cSW - hw2, cSW + hw2, p1 - 1, p1 + v('swH') + 4];
+// parete = pezzi tra i fori
+wall.add(box(-10, hSW[0], 0, H, WZ0, WZ1, wm));
+wall.add(box(hSW[0], hSW[1], 0, hSW[2], WZ0, WZ1, wm));
+wall.add(box(hSW[0], hSW[1], hSW[3], H, WZ0, WZ1, wm));
+wall.add(box(hSW[1], hTC[0], 0, H, WZ0, WZ1, wm));
+wall.add(box(hTC[0], hTC[1], hTC[3], H, WZ0, WZ1, wm));
+wall.add(box(hTC[1], L + 10, 0, H, WZ0, WZ1, wm));
+
+// quote
+const dimG = new THREE.Group(); root.add(dimG);
+const lm = new THREE.LineBasicMaterial({ color: 0x333333 });
+const line = (a, b) => dimG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), lm));
+function label(t, c, p) { const d = document.createElement('div'); d.className = 'lbl ' + c; d.textContent = t; const o = new CSS2DObject(d); o.position.copy(p); dimG.add(o); }
+function dimX(y, z, x0, x1, t, c) { const V = THREE.Vector3; line(new V(x0, y, z), new V(x1, y, z)); for (const x of [x0, x1]) line(new V(x, y - 1.5, z), new V(x, y + 1.5, z)); label(t, c, new V((x0 + x1) / 2, y + 2, z)); }
+function dimY(x, z, y0, y1, t, c) { const V = THREE.Vector3; line(new V(x, y0, z), new V(x, y1, z)); for (const y of [y0, y1]) line(new V(x - 1.5, y, z), new V(x + 1.5, y, z)); label(t, c, new V(x, (y0 + y1) / 2, z)); }
+dimX(-6, -8, 0, L, '99,3 scheda', 'm');
+dimX(-2, -8, t1, L, '19', 'm');
+dimX(-2, -8, t0, t1, 'USB-C', 'm');
+dimX(p1 + 8, -8, s0, s1, 'tasto', 'm');
+dimX(p1 + 12, -8, 0, s0, '~6', 'm');
+dimY(L + 6, W / 2, 0, v('total'), '25 totale', 'm');
+dimY(L + 6, -8, 0, p0, '3 ?', 'd');
+label('foro 18', 'm', new THREE.Vector3(cTC, hTC[3] + 2, WZ0 - 1));
+label('foro 18', 'm', new THREE.Vector3(cSW, hSW[3] + 2, WZ0 - 1));
+
+document.getElementById('wall').onchange = e => wall.visible = e.target.checked;
+document.getElementById('dims').onchange = e => { dimG.visible = e.target.checked; lab.domElement.style.display = e.target.checked ? '' : 'none'; };
+const VIEWS = { '34': [-90, 170, 300], front: [50, 20, 340], top: [50.01, 340, 15.01], left: [-260, 40, 15] };
+function setView(k) { const p = VIEWS[k]; cam.position.set(...p); ctl.target.set(50, 10, 15); ctl.update(); }
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+setView('34');
+function resize() { const w = host.clientWidth, h = host.clientHeight; ren.setSize(w, h); lab.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); lab.render(scene, cam); });
+</script>
+</body>
+</html>

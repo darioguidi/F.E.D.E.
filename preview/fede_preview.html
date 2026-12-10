@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>F.E.D.E. - Anteprima 3D</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: Segoe UI, Arial, sans-serif; background: #eef1f4; }
+  #view { position: absolute; inset: 0 0 0 300px; }
+  #ui { position: absolute; top: 0; left: 0; bottom: 0; width: 300px; box-sizing: border-box; padding: 16px;
+        background: #fff; border-right: 1px solid #ddd; overflow-y: auto; font-size: 13px; color: #222; }
+  h1 { font-size: 18px; margin: 0 0 2px; }
+  .sub { color: #777; margin: 0 0 12px; font-size: 12px; }
+  h2 { font-size: 13px; margin: 16px 0 6px; text-transform: uppercase; color: #555; letter-spacing: .5px; }
+  label { display: block; margin: 8px 0 2px; }
+  input[type=range] { width: 100%; }
+  .btns button { margin: 2px 2px 2px 0; padding: 4px 8px; border: 1px solid #bbb; background: #f6f6f6; border-radius: 4px; cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 2px 4px; border-bottom: 1px solid #eee; }
+  td:last-child { text-align: right; font-weight: 600; }
+  .sw { display: inline-block; width: 11px; height: 11px; border: 1px solid #666; margin-right: 6px; vertical-align: -1px; }
+  #msg { position: absolute; left: 300px; right: 0; top: 45%; text-align: center; color: #666; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>F.E.D.E. - anteprima 3D</h1>
+  <p class="sub">Pezzi e componenti generati da <code>hardware/cad/fede_telaio.py</code> con le misure di <code>misure.py</code>.
+  Trascina per ruotare, rotellina per zoom, tasto destro per spostare.</p>
+
+  <label>Vista esplosa: <b id="expV">0</b>%</label>
+  <input id="exp" type="range" min="0" max="100" step="1" value="0">
+  <label><input id="tr" type="checkbox" checked> Scocca trasparente (mostra l'interno)</label>
+  <label><input id="cmp" type="checkbox" checked> Mostra componenti</label>
+
+  <h2>Viste</h2>
+  <div class="btns">
+    <button data-v="34">3/4 fronte</button>
+    <button data-v="front">Fronte</button>
+    <button data-v="side">Lato</button>
+    <button data-v="top">Alto</button>
+    <button data-v="back">3/4 retro</button>
+    <button data-v="under">Sotto</button>
+  </div>
+
+  <h2>Dimensioni (mm)</h2>
+  <table id="dims"></table>
+
+  <h2>Legenda</h2>
+  <div id="leg"></div>
+  <p class="sub" style="margin-top:12px">Per aggiornare: <code>python hardware/cad/fede_telaio.py</code>, poi ricarica la pagina.
+  Serve un server locale (i file STL non si aprono da file://).</p>
+</div>
+<div id="view"></div>
+<div id="msg">Caricamento...</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+
+const $ = id => document.getElementById(id);
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef1f4);
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 1.4));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-150, 260, -120); scene.add(sun);
+const sun2 = new THREE.DirectionalLight(0xffffff, 0.6); sun2.position.set(200, 100, 200); scene.add(sun2);
+
+// coordinate di progetto: x fronte->retro, y larghezza, z altezza. Ruoto per avere z in alto.
+const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; scene.add(root);
+const groups = { FEDE_blocco1_base: new THREE.Group(), FEDE_blocco2_testa: new THREE.Group(), FEDE_tettuccio: new THREE.Group() };
+Object.values(groups).forEach(g => root.add(g));
+const lift = { FEDE_blocco1_base: 0, FEDE_blocco2_testa: 45, FEDE_tettuccio: 90 };
+const shellMats = [], compMeshes = [];
+
+const M = await fetch('modello/modello.json', { cache: 'no-store' }).then(r => r.json());
+const D = M.profondita, W = M.larghezza;
+const grid = new THREE.GridHelper(400, 40, 0xb5a58c, 0xd8c3a5); grid.position.set(D / 2, 0, -W / 2); scene.add(grid);
+const TARGET = new THREE.Vector3(D / 2, M.altezza / 2, -W / 2);
+
+const loader = new STLLoader();
+const names = { FEDE_blocco1_base: 'Blocco 1 - base motrice', FEDE_blocco2_testa: 'Blocco 2 - testa', FEDE_tettuccio: 'Tettuccio',
+  servo: 'Servo FS90R', ruota: 'Ruote 60', shield: 'Shield 18650', ruotino: 'Ruotino CY-15A', radar: 'Radar LD2450',
+  display: 'Display 2.4"', esp32: 'ESP32', spina: 'Spine USB', breadboard: 'Breadboard', mpu: 'MPU-6050' };
+const leg = new Map();
+await Promise.all(M.parti.map(async p => {
+  const geo = await loader.loadAsync('modello/' + p.file + '?v=' + Date.now());
+  geo.computeVertexNormals();
+  const col = new THREE.Color(...p.color);
+  const mat = new THREE.MeshStandardMaterial({ color: col, roughness: p.shell ? 0.85 : 0.6, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geo, mat);
+  groups[p.group].add(mesh);
+  if (p.shell) shellMats.push(mat); else compMeshes.push(mesh);
+  const key = p.shell ? p.group : Object.keys(names).find(k => p.file.startsWith(k));
+  if (key && !leg.has(key)) leg.set(key, col.getHexString());
+}));
+$('leg').innerHTML = [...leg].map(([k, c]) => `<div><span class="sw" style="background:#${c}"></span>${names[k] || k}</div>`).join('');
+$('msg').remove();
+
+$('dims').innerHTML = [
+  ['Larghezza corpo', W], ['Larghezza con ruote', M.larghezza_ruote], ['Profondita\'', D],
+  ['Altezza totale', M.altezza], ['Fondo da terra', M.da_terra], ['Ruote', 'Ø ' + M.ruota],
+].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+
+function applyShell() { const tr = $('tr').checked; shellMats.forEach(m => { m.transparent = tr; m.opacity = tr ? 0.3 : 1; m.depthWrite = !tr; m.needsUpdate = true; }); }
+function applyExplode() { const e = $('exp').value / 100; for (const k in groups) groups[k].position.z = e * lift[k]; $('expV').textContent = $('exp').value; }
+$('tr').onchange = applyShell; $('exp').oninput = applyExplode;
+$('cmp').onchange = e => compMeshes.forEach(m => m.visible = e.target.checked);
+applyShell(); applyExplode();
+
+// dopo la rotazione la larghezza y del progetto va lungo -Z
+const VIEWS = { '34': [-170, 150, 110 - W], front: [-300, 60, -W / 2], side: [D / 2, 60, 320 - W],
+  top: [D / 2 + 0.01, 380, -W / 2], back: [280, 160, -240 - W], under: [D / 2 + 0.01, -260, -W / 2 + 0.01] };
+function setView(k) { const v = new THREE.Vector3(...VIEWS[k]).sub(TARGET).multiplyScalar(1.8).add(TARGET); camera.position.copy(v); controls.target.copy(TARGET); controls.update(); }
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize(); setView('34');
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>

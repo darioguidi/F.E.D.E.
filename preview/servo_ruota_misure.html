@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>F.E.D.E. - Servo FS90R + ruota (misure)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: Segoe UI, Arial, sans-serif; background: #eef1f4; }
+  #view { position: absolute; inset: 0 0 0 300px; }
+  #ui { position: absolute; top: 0; left: 0; bottom: 0; width: 300px; box-sizing: border-box; padding: 16px;
+        background: #fff; border-right: 1px solid #ddd; overflow-y: auto; font-size: 13px; color: #222; }
+  h1 { font-size: 17px; margin: 0 0 2px; }
+  .sub { color: #777; margin: 0 0 12px; font-size: 12px; }
+  h2 { font-size: 13px; margin: 16px 0 6px; text-transform: uppercase; color: #555; letter-spacing: .5px; }
+  label { display: block; margin: 8px 0 2px; }
+  input[type=range] { width: 100%; }
+  .btns button { margin: 2px 2px 2px 0; padding: 4px 8px; border: 1px solid #bbb; background: #f6f6f6; border-radius: 4px; cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 2px 4px; border-bottom: 1px solid #eee; vertical-align: top; }
+  td:last-child { text-align: right; font-weight: 600; white-space: nowrap; }
+  .m { color: #1a7f37; } .d { color: #b35900; }
+  .lbl { font: 600 11px Segoe UI, Arial; padding: 1px 4px; border-radius: 3px; background: rgba(255,255,255,.9); border: 1px solid #888; white-space: nowrap; }
+  .lbl.m { border-color: #1a7f37; } .lbl.d { border-color: #b35900; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>Servo FS90R + ruota</h1>
+  <p class="sub">Servo in piedi sul tavolo, albero in alto. Trascina per ruotare, rotellina per zoom.</p>
+
+  <label>Ruota: <b id="expV">alzata</b></label>
+  <input id="exp" type="range" min="0" max="100" step="1" value="100">
+  <label><input id="wall" type="checkbox" checked> Mostra fiancata del telaio</label>
+  <label><input id="dims" type="checkbox" checked> Mostra quote</label>
+
+  <h2>Viste</h2>
+  <div class="btns">
+    <button data-v="34">3/4</button>
+    <button data-v="front">Lato lungo</button>
+    <button data-v="side">Lato corto</button>
+    <button data-v="top">Alto</button>
+  </div>
+
+  <h2>Quote (mm, dal tavolo)</h2>
+  <table id="tab"></table>
+  <p class="sub" style="margin-top:8px"><span class="m">Verde</span> = misurato da te oggi.<br>
+  <span class="d">Arancio</span> = da datasheet o stimato, da confermare.</p>
+
+  <h2>Come lo monta il telaio</h2>
+  <ul style="padding-left:16px;margin:4px 0">
+    <li>Il corpo passa da un'apertura rettangolare nella fiancata (spessore 2,5) e nel rinforzo interno (3).</li>
+    <li>Le alette sono incassate nella fiancata, quasi a filo del lato esterno, e avvitate sul rinforzo.</li>
+    <li>Fuori dal telaio restano la parte alta del corpo, la torretta e la testa bianca.</li>
+    <li>La ruota si appoggia sulla torretta; la testa bianca entra nel buco della ruota.</li>
+  </ul>
+</div>
+<div id="view"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+// ---- quote (mm). m = misurato, d = datasheet/stima ----
+const Q = {
+  bodyL: [23.2, 'm'], bodyW: [12.5, 'm'], bodyH: [16.7, 'm'],
+  flL: [31.5, 'm'], flT: [2.2, 'm'], holeC: [27.4, 'd'], holeD: [1.6, 'd'],
+  caseTop: [19.0, 'm'], shaftOff: [5.2, 'd'], turD: [11.8, 'd'],
+  turTop: [27.5, 'm'], headTop: [30.0, 'm'], headD: [5.8, 'd'],
+  wheelD: [60, 'm'], wheelW: [7, 'm'], hubD: [6, 'm'], hubDepth: [4, 'm'],
+  wallT: [2.5, 'd'], pad: [3.0, 'd'],
+};
+const v = k => Q[k][0];
+const rows = [
+  ['Corpo L x P', `${v('bodyL')} x ${v('bodyW')}`, 'm'],
+  ['Fondo - sotto alette', v('bodyH'), 'm'],
+  ['Alette: punta-punta', v('flL'), 'm'],
+  ['Alette: spessore', v('flT'), 'm'],
+  ['Cima del corpo (sopra alette)', v('caseTop'), 'm'],
+  ['Cima torretta', v('turTop'), 'm'],
+  ['Cima testa bianca', v('headTop'), 'm'],
+  ['Testa bianca: sporge sopra torretta', (v('headTop') - v('turTop')).toFixed(1), 'm'],
+  ['Albero: distanza dal centro corpo', v('shaftOff'), 'd'],
+  ['Torretta: diametro', v('turD') + ' ?', 'd'],
+  ['Ruota: diametro x larghezza', `${v('wheelD')} x ${v('wheelW')}`, 'm'],
+  ['Buco ruota: diam. x prof.', `${v('hubD')} x ${v('hubDepth')}`, 'm'],
+  ['Fiancata + rinforzo', `${v('wallT')} + ${v('pad')}`, 'd'],
+];
+document.getElementById('tab').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td class="${r[2]}">${r[1]}</td></tr>`).join('');
+
+// ---- scena ----
+const host = document.getElementById('view');
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef1f4);
+const cam = new THREE.PerspectiveCamera(35, 1, 1, 2000);
+const ren = new THREE.WebGLRenderer({ antialias: true }); host.appendChild(ren.domElement);
+const lab = new CSS2DRenderer(); lab.domElement.style.position = 'absolute'; lab.domElement.style.top = '0'; lab.domElement.style.pointerEvents = 'none'; host.appendChild(lab.domElement);
+const ctl = new OrbitControls(cam, ren.domElement); ctl.target.set(0, 22, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
+const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(60, 120, 80); scene.add(dl);
+
+const M = (c, o = 1) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, transparent: o < 1, opacity: o, depthWrite: o >= 1 });
+const blue = M(0x2a62c9), white = M(0xf4f4f4), dark = M(0x222222), tire = M(0x333333), rim = M(0xd0d0d0), wallM = M(0xf5c518, .35);
+function box(w, h, d, mat, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; }
+function cyl(r, h, mat, x, y, z, seg = 48) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat); m.position.set(x, y, z); return m; }
+
+// tavolo
+const grid = new THREE.GridHelper(120, 24, 0xaaaaaa, 0xd5d9de); scene.add(grid);
+
+// servo: corpo centrato in x=0, albero in x = +shaftOff
+const servo = new THREE.Group(); scene.add(servo);
+const fl0 = v('bodyH'), fl1 = v('bodyH') + v('flT'), sx = v('shaftOff');
+servo.add(box(v('bodyL'), v('bodyH'), v('bodyW'), blue, 0, v('bodyH') / 2, 0));
+servo.add(box(v('flL'), v('flT'), v('bodyW'), blue, 0, (fl0 + fl1) / 2, 0));
+for (const s of [-1, 1]) servo.add(cyl(v('holeD') / 2, v('flT') + .2, dark, s * v('holeC') / 2, (fl0 + fl1) / 2, 0, 16));
+servo.add(box(v('bodyL'), v('caseTop') - fl1, v('bodyW'), blue, 0, (fl1 + v('caseTop')) / 2, 0));
+servo.add(cyl(v('turD') / 2, v('turTop') - v('caseTop'), blue, sx, (v('caseTop') + v('turTop')) / 2, 0));
+servo.add(cyl(v('headD') / 2, v('headTop') - v('turTop'), white, sx, (v('turTop') + v('headTop')) / 2, 0, 24));
+servo.add(box(4, 1.2, 3, M(0x8b5a2b), -v('bodyL') / 2 - 1.5, 4, 0)); // uscita cavo (posizione indicativa)
+
+// fiancata del telaio: piano orizzontale (servo in piedi). Lato esterno = in alto.
+// alette incassate: sotto alette appoggiato al rinforzo, fiancata esterna a fl0 + wallT
+const wall = new THREE.Group(); scene.add(wall);
+const wOut = fl0 + v('wallT'), wIn = fl0 - v('pad');
+const OL = v('bodyL') + .8, OW = v('bodyW') + .8, PW = 70, PD = 44, th = wOut - wIn;
+const yc = (wOut + wIn) / 2;
+wall.add(box(PW, th, (PD - OW) / 2, wallM, sx, yc, (OW + (PD - OW) / 2) / 2));
+wall.add(box(PW, th, (PD - OW) / 2, wallM, sx, yc, -(OW + (PD - OW) / 2) / 2));
+const sideL = (PW - OL) / 2;
+wall.add(box(sideL, th, OW, wallM, sx - PW / 2 + sideL / 2, yc, 0));
+wall.add(box(sideL, th, OW, wallM, sx + PW / 2 - sideL / 2, yc, 0));
+const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(PW, th, PD)), new THREE.LineBasicMaterial({ color: 0xb08a00 }));
+e.position.set(sx, yc, 0); wall.add(e);
+
+// ruota: disco orizzontale, faccia interna sulla torretta quando montata
+const wheel = new THREE.Group(); scene.add(wheel);
+const R = v('wheelD') / 2, Wd = v('wheelW');
+const ringShape = new THREE.Shape(); ringShape.absarc(0, 0, R, 0, Math.PI * 2);
+const hole = new THREE.Path(); hole.absarc(0, 0, v('hubD') / 2, 0, Math.PI * 2, true); ringShape.holes.push(hole);
+// parte con buco (profondita' hubDepth) + parte piena sopra
+const g1 = new THREE.ExtrudeGeometry(ringShape, { depth: v('hubDepth'), bevelEnabled: false, curveSegments: 64 }); g1.rotateX(-Math.PI / 2);
+wheel.add(new THREE.Mesh(g1, rim));
+const top = cyl(R, Wd - v('hubDepth'), rim, 0, v('hubDepth') + (Wd - v('hubDepth')) / 2, 0, 64); wheel.add(top);
+const tg = new THREE.TorusGeometry(R - 1.5, 1.5, 12, 64); tg.rotateX(Math.PI / 2);
+for (let i = 0; i < 3; i++) { const t = new THREE.Mesh(tg, tire); t.position.y = 1.2 + i * 2.3; wheel.add(t); }
+wheel.position.x = sx;
+
+// ---- quote 3D ----
+const dimG = new THREE.Group(); scene.add(dimG);
+const lineM = new THREE.LineBasicMaterial({ color: 0x333333 });
+function label(text, cls, p) { const d = document.createElement('div'); d.className = 'lbl ' + cls; d.textContent = text; const o = new CSS2DObject(d); o.position.copy(p); return o; }
+function dimV(x, z, y0, y1, text, cls, par = dimG) {
+  const pts = [new THREE.Vector3(x, y0, z), new THREE.Vector3(x, y1, z)];
+  par.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineM));
+  for (const y of [y0, y1]) par.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x - 1.5, y, z), new THREE.Vector3(x + 1.5, y, z)]), lineM));
+  par.add(label(text, cls, new THREE.Vector3(x, (y0 + y1) / 2, z)));
+}
+function dimH(y, z, x0, x1, text, cls, par = dimG) {
+  par.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x0, y, z), new THREE.Vector3(x1, y, z)]), lineM));
+  for (const x of [x0, x1]) par.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, y - 1.5, z), new THREE.Vector3(x, y + 1.5, z)]), lineM));
+  par.add(label(text, cls, new THREE.Vector3((x0 + x1) / 2, y + 2, z)));
+}
+const zF = v('bodyW') / 2 + 4;
+dimV(-v('flL') / 2 - 4, zF, 0, fl0, `16,7 sotto alette`, 'm');
+dimV(-v('flL') / 2 - 10, zF, 0, v('turTop'), `27,5 torretta`, 'm');
+dimV(-v('flL') / 2 - 16, zF, 0, v('headTop'), `30 testa bianca`, 'm');
+dimH(fl1 + 1, zF, -v('flL') / 2, v('flL') / 2, '31,5 alette (sp. 2,2)', 'm');
+dimH(-2, zF, -v('bodyL') / 2, v('bodyL') / 2, '23,2 corpo', 'm');
+dimH(v('turTop') + 1, zF, 0, sx, '5,2', 'd');
+dimV(v('flL') / 2 + 6, 0, wOut, v('turTop'), (v('turTop') - wOut).toFixed(1) + ' fuori dal telaio', 'd');
+// quote della ruota (si muovono con la ruota)
+const wDim = new THREE.Group(); wheel.add(wDim);
+dimH(Wd + 2, 0, -R, R, '60 ruota', 'm', wDim);
+dimV(R + 4, 0, 0, Wd, '7', 'm', wDim);
+dimV(0, R - 12, 0, v('hubDepth'), 'buco 6 x 4', 'm', wDim);
+
+// ---- interazione ----
+const MOUNT = v('turTop'), LIFT = 35;
+const exp = document.getElementById('exp'), expV = document.getElementById('expV');
+function upd() { const f = exp.value / 100; wheel.position.y = MOUNT + f * LIFT; expV.textContent = f === 0 ? 'montata' : f === 1 ? 'alzata' : Math.round(f * LIFT) + ' mm sopra'; }
+exp.oninput = upd; upd();
+document.getElementById('wall').onchange = e => wall.visible = e.target.checked;
+document.getElementById('dims').onchange = e => { dimG.visible = wDim.visible = e.target.checked; lab.domElement.style.display = e.target.checked ? '' : 'none'; };
+const VIEWS = { '34': [110, 90, 130], front: [0, 30, 170], side: [170, 30, 0], top: [0.01, 190, 0.01] };
+function setView(k) { const p = VIEWS[k]; cam.position.set(p[0], p[1], p[2]); ctl.target.set(sx / 2, 25, 0); ctl.update(); }
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+setView('34');
+
+function resize() { const w = host.clientWidth, h = host.clientHeight; ren.setSize(w, h); lab.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); lab.render(scene, cam); });
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>F.E.D.E. - Confronto telaio vecchio / nuovo</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: Segoe UI, Arial, sans-serif; background: #eef1f4; }
+  #view { position: absolute; inset: 0 0 0 300px; }
+  #ui { position: absolute; top: 0; left: 0; bottom: 0; width: 300px; box-sizing: border-box; padding: 16px;
+        background: #fff; border-right: 1px solid #ddd; overflow-y: auto; font-size: 13px; color: #222; }
+  h1 { font-size: 17px; margin: 0 0 2px; }
+  .sub { color: #777; margin: 0 0 12px; font-size: 12px; }
+  h2 { font-size: 13px; margin: 16px 0 6px; text-transform: uppercase; color: #555; letter-spacing: .5px; }
+  label { display: block; margin: 6px 0 2px; }
+  input[type=range] { width: 100%; }
+  .btns button { margin: 2px 2px 2px 0; padding: 4px 8px; border: 1px solid #bbb; background: #f6f6f6; border-radius: 4px; cursor: pointer; }
+  .sw { display: inline-block; width: 11px; height: 11px; border: 1px solid #666; margin-right: 6px; vertical-align: -1px; }
+  ul { padding-left: 16px; margin: 4px 0; } li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>Telaio: vecchio vs nuovo</h1>
+  <p class="sub"><span class="sw" style="background:#e53935"></span>a sinistra: v4 (2 dicembre, quello stampato)<br>
+  <span class="sw" style="background:#f5c518"></span>a destra: nuovo, con le misure reali</p>
+
+  <label><input id="old" type="checkbox" checked> Mostra vecchio</label>
+  <label><input id="new" type="checkbox" checked> Mostra nuovo</label>
+  <label>Pezzo:
+    <select id="part">
+      <option value="all">Tutti</option>
+      <option value="FEDE_blocco1_base">Blocco 1 - base</option>
+      <option value="FEDE_blocco2_testa">Blocco 2 - testa</option>
+      <option value="FEDE_tettuccio">Tettuccio</option>
+    </select></label>
+  <label>Vista esplosa: <b id="expV">0</b>%</label>
+  <input id="exp" type="range" min="0" max="100" value="0">
+  <label>Disposizione:
+    <select id="lay"><option value="side">Affiancati</option><option value="over">Sovrapposti</option></select></label>
+  <label>Trasparenza: <b id="opV">0</b>%</label>
+  <input id="op" type="range" min="0" max="90" value="0">
+
+  <h2>Viste</h2>
+  <div class="btns">
+    <button data-v="34">3/4 fronte</button><button data-v="front">Fronte</button><button data-v="side">Lato</button>
+    <button data-v="top">Alto</button><button data-v="back">3/4 retro</button><button data-v="under">Sotto</button>
+  </div>
+
+  <h2>Cosa e' cambiato</h2>
+  <ul>
+    <li><b>Tutto piu' alto di 4,5 mm</b>: ruotino reale 25,5 (era 21). Ruote 60 (erano 56).</li>
+    <li><b>Servo</b>: sede alette e foro corpo +0,6 per lato; asola viti 26-29.</li>
+    <li><b>Shield</b>: 4 colonnine M3 al posto dei binari; aperture USB-C e tasto larghe 18 sullo stesso lato (prima su lati opposti e specchiate).</li>
+    <li><b>Ruotino</b>: fori a 43,5 (erano 40).</li>
+    <li><b>Display</b>: finestra spostata (vetro a 5,5 dal lato pin), guide +0,6.</li>
+    <li><b>Radar</b>: guide +0,6, spazio per pin e Dupont dietro.</li>
+    <li><b>ESP32</b>: culla per scheda larga 25 (era 28).</li>
+    <li><b>MPU</b>: fuori dalla breadboard, 2 colonnine M2 sul fondo della testa.</li>
+    <li><b>Breadboard</b>: sede 45 x 33,5; 20 mm liberi sopra per i cavi.</li>
+    <li><b>Passacavi davanti</b>: 26 x 20 (era 20 x 16).</li>
+  </ul>
+</div>
+<div id="view"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+const $ = id => document.getElementById(id);
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(devicePixelRatio); view.appendChild(renderer.domElement);
+const lab = new CSS2DRenderer(); Object.assign(lab.domElement.style, { position: 'absolute', top: '0', pointerEvents: 'none' }); view.appendChild(lab.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef1f4);
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 1.4));
+const s1 = new THREE.DirectionalLight(0xffffff, 1.4); s1.position.set(-150, 260, -120); scene.add(s1);
+const s2 = new THREE.DirectionalLight(0xffffff, 0.6); s2.position.set(200, 100, 200); scene.add(s2);
+
+const D = 108, W = 135;
+const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; scene.add(root);   // progetto: z in alto
+const grid = new THREE.GridHelper(400, 40, 0xb5a58c, 0xd8c3a5); grid.position.set(D / 2, 0, -W / 2); scene.add(grid);
+const TARGET = new THREE.Vector3(D / 2, 60, -W / 2 - (W + 50) / 2);
+const PARTS = ['FEDE_blocco1_base', 'FEDE_blocco2_testa', 'FEDE_tettuccio'];
+const lift = { FEDE_blocco1_base: 0, FEDE_blocco2_testa: 45, FEDE_tettuccio: 90 };
+const meshes = [];
+const newMats = [];
+const loader = new STLLoader();
+for (const p of PARTS) {
+  for (const ver of ['old', 'new']) {
+    const url = ver === 'old' ? `confronto/${p}_v4.stl` : `modello/${p}.stl?v=${Date.now()}`;
+    const geo = await loader.loadAsync(url); geo.computeVertexNormals();
+    if (ver === 'old' && p === 'FEDE_tettuccio') geo.rotateX(Math.PI);    // lo STL vecchio era capovolto per la stampa
+    const mat = ver === 'old'
+      ? new THREE.MeshStandardMaterial({ color: 0xe53935, roughness: .8, side: THREE.DoubleSide })
+      : new THREE.MeshStandardMaterial({ color: 0xf5c518, roughness: .8, side: THREE.DoubleSide });
+    newMats.push(mat);
+    const m = new THREE.Mesh(geo, mat); m.userData = { p, ver }; root.add(m); meshes.push(m);
+  }
+}
+const GAP = W + 50;                                           // affiancati: vecchio a sinistra guardando dal fronte
+function tag(t, col) { const d = document.createElement('div'); d.textContent = t;
+  Object.assign(d.style, { font: '700 14px Segoe UI', color: '#fff', background: col, padding: '2px 8px', borderRadius: '4px' });
+  const o = new CSS2DObject(d); root.add(o); return o; }
+const tOld = tag('VECCHIO (v4 stampato)', '#c62828'), tNew = tag('NUOVO', '#b08a00');
+function apply() {
+  const e = $('exp').value / 100, sel = $('part').value, side = $('lay').value === 'side';
+  tOld.position.set(D / 2, side ? GAP + W / 2 : W / 2, 150 + e * 90); tNew.position.set(D / 2, W / 2, 150 + e * 90);
+  tOld.visible = $('old').checked; tNew.visible = $('new').checked;
+  for (const m of meshes) {
+    m.position.z = e * lift[m.userData.p];
+    m.position.y = side && m.userData.ver === 'old' ? GAP : 0;
+    m.visible = $(m.userData.ver).checked && (sel === 'all' || sel === m.userData.p);
+  }
+  const o = 1 - $('op').value / 100;
+  newMats.forEach(mt => { mt.opacity = o; mt.transparent = o < 1; mt.depthWrite = o >= 1; mt.needsUpdate = true; });
+  $('expV').textContent = $('exp').value; $('opV').textContent = $('op').value;
+}
+['old', 'new', 'part', 'exp', 'op', 'lay'].forEach(id => $(id).addEventListener('input', apply));
+apply();
+const VIEWS = { '34': [-170, 150, 110 - W], front: [-300, 60, -W / 2], side: [D / 2, 60, 320 - W],
+  top: [D / 2 + 0.01, 380, -W / 2], back: [280, 160, -240 - W], under: [D / 2 + 0.01, -260, -W / 2 + 0.01] };
+const C0 = new THREE.Vector3(D / 2, 60, -W / 2);
+function setView(k) { const v = new THREE.Vector3(...VIEWS[k]).sub(C0).multiplyScalar(4.0).add(TARGET); camera.position.copy(v); controls.target.copy(TARGET); controls.update(); }
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); lab.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize(); setView('34');
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); lab.render(scene, camera); });
+</script>
+</body>
+</html>

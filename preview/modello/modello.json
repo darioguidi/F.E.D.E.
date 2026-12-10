@@ -1,0 +1,191 @@
+{
+ "parti": [
+  {
+   "file": "FEDE_blocco1_base.stl",
+   "group": "FEDE_blocco1_base",
+   "color": [
+    0.88,
+    0.69,
+    0.0
+   ],
+   "shell": true
+  },
+  {
+   "file": "FEDE_blocco2_testa.stl",
+   "group": "FEDE_blocco2_testa",
+   "color": [
+    0.96,
+    0.77,
+    0.09
+   ],
+   "shell": true
+  },
+  {
+   "file": "FEDE_tettuccio.stl",
+   "group": "FEDE_tettuccio",
+   "color": [
+    0.8,
+    0.6,
+    0.0
+   ],
+   "shell": true
+  },
+  {
+   "file": "servo_sx.stl",
+   "group": "FEDE_blocco1_base",
+   "color": [
+    0.17,
+    0.18,
+    0.23
+   ],
+   "shell": false
+  },
+  {
+   "file": "servo_dx.stl",
+   "group": "FEDE_blocco1_base",
+   "color": [
+    0.17,
+    0.18,
+    0.23
+   ],
+   "shell": false
+  },
+  {
+   "file": "ruota_sx.stl",
+   "group": "FEDE_blocco1_base",
+   "color": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "shell": false
+  },
+  {
+   "file": "ruota_dx.stl",
+   "group": "FEDE_blocco1_base",
+   "color": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "shell": false
+  },
+  {
+   "file": "shield_18650.stl",
+   "group": "FEDE_blocco1_base",
+   "color": [
+    0.16,
+    0.62,
+    0.56
+   ],
+   "shell": false
+  },
+  {
+   "file": "shield_typec.stl",
+   "group": "FEDE_blocco1_base",
+   "color": [
+    0.16,
+    0.62,
+    0.56
+   ],
+   "shell": false
+  },
+  {
+   "file": "ruotino.stl",
+   "group": "FEDE_blocco1_base",
+   "color": [
+    0.75,
+    0.75,
+    0.75
+   ],
+   "shell": false
+  },
+  {
+   "file": "radar_LD2450.stl",
+   "group": "FEDE_tettuccio",
+   "color": [
+    0.18,
+    0.49,
+    0.2
+   ],
+   "shell": false
+  },
+  {
+   "file": "display.stl",
+   "group": "FEDE_blocco2_testa",
+   "color": [
+    0.78,
+    0.16,
+    0.16
+   ],
+   "shell": false
+  },
+  {
+   "file": "esp32.stl",
+   "group": "FEDE_blocco2_testa",
+   "color": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "shell": false
+  },
+  {
+   "file": "spina_usbc.stl",
+   "group": "FEDE_blocco2_testa",
+   "color": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "shell": false
+  },
+  {
+   "file": "spina_usba.stl",
+   "group": "FEDE_blocco1_base",
+   "color": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "shell": false
+  },
+  {
+   "file": "breadboard.stl",
+   "group": "FEDE_blocco2_testa",
+   "color": [
+    0.95,
+    0.95,
+    0.9
+   ],
+   "shell": false
+  },
+  {
+   "file": "breadboard_cavi.stl",
+   "group": "FEDE_blocco2_testa",
+   "color": [
+    0.95,
+    0.95,
+    0.9
+   ],
+   "shell": false
+  },
+  {
+   "file": "mpu6050.stl",
+   "group": "FEDE_blocco2_testa",
+   "color": [
+    0.08,
+    0.4,
+    0.75
+   ],
+   "shell": false
+  }
+ ],
+ "ztop": 120.3,
+ "larghezza": 135.0,
+ "profondita": 108.0,
+ "larghezza_ruote": 165.8,
+ "altezza": 123.3,
+ "ruota": 60.0,
+ "da_terra": 25.5
+}

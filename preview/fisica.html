@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>F.E.D.E. - Fisica: baricentro, appoggi, ribaltamento</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: Segoe UI, Arial, sans-serif; background: #eef1f4; }
+  #view { position: absolute; inset: 0 0 0 320px; }
+  #ui { position: absolute; top: 0; left: 0; bottom: 0; width: 320px; box-sizing: border-box; padding: 16px;
+        background: #fff; border-right: 1px solid #ddd; overflow-y: auto; font-size: 13px; color: #222; }
+  h1 { font-size: 17px; margin: 0 0 2px; }
+  .sub { color: #777; margin: 0 0 10px; font-size: 12px; }
+  h2 { font-size: 13px; margin: 16px 0 6px; text-transform: uppercase; color: #555; letter-spacing: .5px; }
+  label { display: block; margin: 6px 0 2px; }
+  input[type=range] { width: 100%; }
+  .btns button { margin: 2px 2px 2px 0; padding: 4px 8px; border: 1px solid #bbb; background: #f6f6f6; border-radius: 4px; cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 2px 4px; border-bottom: 1px solid #eee; }
+  td:last-child { text-align: right; font-weight: 600; white-space: nowrap; }
+  .st { margin-top: 6px; padding: 6px 8px; border-radius: 4px; font-weight: 600; }
+  .ok { background: #e7f5ea; color: #1a7f37; } .ko { background: #fdecea; color: #c62828; }
+  .lbl { font: 600 11px Segoe UI, Arial; padding: 1px 5px; border-radius: 3px; background: rgba(255,255,255,.92); border: 1px solid #888; white-space: nowrap; }
+  .sw { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; border-radius: 2px; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>Fisica del robot</h1>
+  <p class="sub">Numeri da <code>hardware/cad/fisica.py</code> (masse dei componenti stimate). Dettagli in <code>hardware/fisica.md</code>.</p>
+
+  <table id="sum"></table>
+
+  <h2>Legenda</h2>
+  <div><span class="sw" style="background:#d32f2f"></span>Baricentro e filo a piombo</div>
+  <div><span class="sw" style="background:#2e7d32"></span>Triangolo di appoggio (2 ruote + ruotino)</div>
+  <div><span class="sw" style="background:#1565c0"></span>Carico su ogni appoggio</div>
+  <p class="sub">Il robot sta in piedi finche' il filo a piombo cade dentro il triangolo verde.</p>
+
+  <h2>1. Prova di ribaltamento</h2>
+  <label>Direzione:
+    <select id="dir"><option value="avanti">In avanti (sul muso)</option><option value="indietro">All'indietro</option><option value="lato">Di lato</option></select></label>
+  <label>Inclinazione: <b id="angV">0</b>&deg;</label>
+  <input id="ang" type="range" min="0" max="35" step="0.5" value="0">
+  <div id="tiltSt" class="st ok"></div>
+
+  <h2>2. Frenata</h2>
+  <label>Decelerazione: <b id="decV">0</b> m/s&sup2; (da 0,36 m/s si ferma in <b id="tV">-</b>)</label>
+  <input id="dec" type="range" min="0" max="6" step="0.05" value="0">
+  <div id="brkSt" class="st ok"></div>
+  <p class="sub">La freccia rossa e' peso + spinta in avanti della frenata. Se tocca terra davanti all'asse delle ruote, il robot cade sul muso.</p>
+
+  <h2>Vista</h2>
+  <label><input id="tr" type="checkbox" checked> Scocca trasparente</label>
+  <div class="btns">
+    <button data-v="side">Lato</button><button data-v="34">3/4</button><button data-v="top">Alto</button><button data-v="front">Fronte</button>
+  </div>
+</div>
+<div id="view"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+const $ = id => document.getElementById(id);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+const F = await fetch('modello/fisica.json', { cache: 'no-store' }).then(r => r.json());
+const MJ = await fetch('modello/modello.json', { cache: 'no-store' }).then(r => r.json());
+const G = 9.81, CG = V(...F.cog), PL = V(...F.appoggi.sx, 0), PR = V(...F.appoggi.dx, 0), PC = V(...F.appoggi.ruotino, 0);
+const AX = PL.x, D = MJ.profondita, W = MJ.larghezza;
+
+$('sum').innerHTML = [
+  ['Massa totale', `${Math.round(F.massa_g)} g`],
+  ['Baricentro: dietro l\'asse ruote', `${F.margini_mm.avanti} mm`],
+  ['Baricentro: altezza da terra', `${F.cog[2].toFixed(0)} mm`],
+  ['Carico ruota sx / dx', `${F.carichi_g.sx} / ${F.carichi_g.dx} g`],
+  ['Carico ruotino', `${F.carichi_g.ruotino} g`],
+  ['Ribalta in avanti oltre', `${F.angoli_deg.avanti}°`],
+  ['Ribalta all\'indietro oltre', `${F.angoli_deg.indietro}°`],
+  ['Ribalta di lato oltre', `${F.angoli_deg.laterale}°`],
+  ['Velocita\' massima', `${F.v_max} m/s`],
+  ['Frenata massima', `${F.a_frena} m/s² (stop in ${F.t_frenata_ms} ms)`],
+  ['Salita max (ruote slittano)', `${F.pend_max_su}°`],
+  ['Coppia usata a 10° di salita', `${F.coppia_10deg_pct}%`],
+].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+
+// ---- scena (coordinate di progetto: x fronte->retro, y larghezza, z altezza) ----
+const view = $('view');
+const ren = new THREE.WebGLRenderer({ antialias: true }); ren.setPixelRatio(devicePixelRatio); view.appendChild(ren.domElement);
+const lab = new CSS2DRenderer(); Object.assign(lab.domElement.style, { position: 'absolute', top: '0', pointerEvents: 'none' }); view.appendChild(lab.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef1f4);
+const cam = new THREE.PerspectiveCamera(35, 1, 1, 5000);
+const ctl = new OrbitControls(cam, ren.domElement); ctl.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 1.4));
+const s1 = new THREE.DirectionalLight(0xffffff, 1.3); s1.position.set(-150, 260, -120); scene.add(s1);
+const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; scene.add(root);
+const grid = new THREE.GridHelper(500, 50, 0xb5a58c, 0xd8c3a5); grid.position.set(D / 2, 0, -W / 2); scene.add(grid);
+
+function label(t, p, par = root, color = '#333') { const d = document.createElement('div'); d.className = 'lbl'; d.style.borderColor = color; d.style.color = color; d.innerHTML = t; const o = new CSS2DObject(d); o.position.copy(p); par.add(o); return o; }
+function lineMesh(a, b, color, par = root, w = 1.2) {
+  const dir = b.clone().sub(a), len = dir.length();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(w, w, len, 10), new THREE.MeshBasicMaterial({ color }));
+  m.position.copy(a.clone().add(b).multiplyScalar(0.5)); m.quaternion.setFromUnitVectors(V(0, 1, 0), dir.normalize()); par.add(m); return m;
+}
+function arrow(from, to, color, par = root, w = 1.6) {
+  const g = new THREE.Group(); par.add(g);
+  const dir = to.clone().sub(from), len = dir.length(), u = dir.clone().normalize(), hl = Math.min(10, len * 0.35);
+  lineMesh(from, from.clone().add(u.clone().multiplyScalar(len - hl)), color, g, w);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(w * 3, hl, 16), new THREE.MeshBasicMaterial({ color }));
+  cone.position.copy(from.clone().add(u.clone().multiplyScalar(len - hl / 2))); cone.quaternion.setFromUnitVectors(V(0, 1, 0), u); g.add(cone);
+  return g;
+}
+
+// robot (inclinabile)
+const tilt = new THREE.Group(); root.add(tilt);
+const shellMats = [];
+const loader = new STLLoader();
+await Promise.all(MJ.parti.map(async p => {
+  if (p.file.startsWith('breadboard_cavi')) return;
+  const geo = await loader.loadAsync('modello/' + p.file + '?v=' + Date.now()); geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(...p.color), roughness: .8, side: THREE.DoubleSide });
+  if (p.shell) shellMats.push(mat);
+  tilt.add(new THREE.Mesh(geo, mat));
+}));
+// baricentro
+const cgBall = new THREE.Mesh(new THREE.SphereGeometry(4, 24, 16), new THREE.MeshBasicMaterial({ color: 0xd32f2f, depthTest: false }));
+cgBall.renderOrder = 10; cgBall.position.copy(CG); tilt.add(cgBall);
+label(`<b>baricentro</b> ${Math.round(F.massa_g)} g`, CG.clone().add(V(0, 0, 9)), tilt, '#d32f2f');
+
+// triangolo di appoggio + carichi (fissi a terra)
+const ground = new THREE.Group(); root.add(ground);
+const tri = new THREE.Shape([PL, PR, PC].map(p => new THREE.Vector2(p.x, p.y)));
+const triM = new THREE.Mesh(new THREE.ShapeGeometry(tri), new THREE.MeshBasicMaterial({ color: 0x2e7d32, transparent: true, opacity: .25, side: THREE.DoubleSide }));
+triM.position.z = 0.3; ground.add(triM);
+for (const [a, b] of [[PL, PR], [PR, PC], [PC, PL]]) lineMesh(a.clone().setZ(.5), b.clone().setZ(.5), 0x2e7d32, ground, .8);
+const maxLoad = Math.max(F.carichi_g.sx, F.carichi_g.dx, F.carichi_g.ruotino);
+for (const [p, g, n] of [[PL, F.carichi_g.sx, 'ruota sx'], [PR, F.carichi_g.dx, 'ruota dx'], [PC, F.carichi_g.ruotino, 'ruotino']]) {
+  const h = 15 + 45 * g / maxLoad;
+  arrow(p.clone().setZ(-h - 2), p.clone().setZ(-1), 0x1565c0, ground, 1.4);
+  label(`${n}: <b>${g} g</b> (${Math.round(g / F.massa_g * 100)}%)`, p.clone().setZ(-h - 8), ground, '#1565c0');
+}
+// quota margine in avanti (proiezione del baricentro -> asse ruote)
+const cgG = CG.clone().setZ(.6);
+lineMesh(V(AX, cgG.y, .6), cgG, 0xd32f2f, ground, .6);
+label(`${F.margini_mm.avanti} mm dietro l'asse`, V((AX + CG.x) / 2, CG.y + 12, 1), ground, '#d32f2f');
+
+// filo a piombo (aggiornato) e freccia di frenata
+const dyn = new THREE.Group(); root.add(dyn);
+
+// ---- prova di ribaltamento ----
+function pivotFor(dir) {
+  if (dir === 'avanti') return { p: V(AX, 0, 0), u: V(0, 1, 0), crit: F.angoli_deg.avanti };
+  if (dir === 'indietro') return { p: V(PC.x, 0, 0), u: V(0, 1, 0), crit: F.angoli_deg.indietro };
+  const u = PC.clone().sub(PL).normalize();                 // lato sinistro (ruota sx - ruotino)
+  return { p: PL.clone(), u, crit: F.angoli_deg.laterale };
+}
+function update() {
+  const dir = $('dir').value, deg = +$('ang').value, pv = pivotFor(dir);
+  // verso di rotazione: quello che avvicina il baricentro alla linea di appoggio
+  const rot = s => new THREE.Matrix4().makeTranslation(pv.p.x, pv.p.y, pv.p.z)
+    .multiply(new THREE.Matrix4().makeRotationAxis(pv.u, s * deg * Math.PI / 180))
+    .multiply(new THREE.Matrix4().makeTranslation(-pv.p.x, -pv.p.y, -pv.p.z));
+  const dist = (m) => { const c = CG.clone().applyMatrix4(m); const rel = c.clone().sub(pv.p); const n = V(-pv.u.y, pv.u.x, 0); return { c, d: rel.dot(n) }; };
+  const d0 = dist(new THREE.Matrix4()).d;
+  let M = rot(1); const t1 = dist(M);
+  // il bordo che fa da perno deve restare a terra: scegli il verso che solleva il resto
+  const probe = (dir === 'avanti' ? V(D, W / 2, 0) : dir === 'indietro' ? V(0, W / 2, 0) : V(AX, W, 0)).applyMatrix4(M);
+  if (probe.z < 0) M = rot(-1);
+  tilt.matrixAutoUpdate = false; tilt.matrix.copy(M); tilt.matrixWorldNeedsUpdate = true;
+  const { c, d } = dist(M);
+  const fall = deg > 0 && Math.sign(d) !== Math.sign(d0);
+  dyn.clear();
+  lineMesh(c, c.clone().setZ(0.5), fall ? 0xd32f2f : 0x2e7d32, dyn, .7);
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(3, 24), new THREE.MeshBasicMaterial({ color: fall ? 0xd32f2f : 0x2e7d32 })); dot.position.copy(c.clone().setZ(.7)); dyn.add(dot);
+  ground.visible = deg === 0; ground.traverse(o => { if (o.isCSS2DObject) o.visible = deg === 0; });   // CSS2D non eredita la visibilita'
+  $('angV').textContent = deg;
+  $('tiltSt').className = 'st ' + (fall ? 'ko' : 'ok');
+  $('tiltSt').textContent = deg === 0 ? `Limite in questa direzione: ${pv.crit}°` :
+    fall ? `Cade: il baricentro ha superato il bordo d'appoggio (limite ${pv.crit}°)` : `Torna giu': mancano ${(pv.crit - deg).toFixed(1)}° al ribaltamento`;
+  // frenata
+  const a = +$('dec').value;
+  $('decV').textContent = a.toFixed(2); $('tV').textContent = a > 0 ? Math.round(F.v_max / a * 1000) + ' ms' : '-';
+  const hit = V(CG.x - a * CG.z / G, CG.y, 0);
+  const bad = hit.x < AX;
+  if (a > 0 && deg === 0) {
+    arrow(CG, hit.clone().setZ(1), bad ? 0xd32f2f : 0xef6c00, dyn, 1.3);
+    lineMesh(V(AX, -20, .8), V(AX, W + 20, .8), 0x555555, dyn, .5);
+    label('asse ruote', V(AX, -26, 1), dyn, '#555');
+  }
+  $('brkSt').className = 'st ' + (bad && a > 0 ? 'ko' : 'ok');
+  $('brkSt').textContent = a === 0 ? `Limite: ${F.a_frena} m/s², cioe' fermarsi in non meno di ${F.t_frenata_ms} ms` :
+    bad ? 'Cade sul muso: serve una frenata piu\' dolce (rampa nel firmware)' : `OK: margine ${(hit.x - AX).toFixed(0)} mm dall'asse ruote`;
+}
+['dir', 'ang', 'dec'].forEach(id => $(id).addEventListener('input', update));
+$('tr').onchange = e => shellMats.forEach(m => { m.transparent = e.target.checked; m.opacity = e.target.checked ? .25 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; });
+$('tr').onchange({ target: $('tr') });
+update();
+
+const TARGET = V(D / 2, 40, -W / 2);
+const VIEWS = { side: [D / 2, 60, 330], '34': [-190, 170, 140], top: [D / 2 + .01, 420, -W / 2], front: [-340, 70, -W / 2] };
+function setView(k) { cam.position.copy(V(...VIEWS[k]).sub(TARGET).multiplyScalar(1.7).add(TARGET)); ctl.target.copy(TARGET); ctl.update(); }
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+function resize() { const w = view.clientWidth, h = view.clientHeight; ren.setSize(w, h); lab.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize(); setView('34');
+ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); lab.render(scene, cam); });
+</script>
+</body>
+</html>

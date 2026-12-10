@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>F.E.D.E. - Radar LD2450 (misure)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: Segoe UI, Arial, sans-serif; background: #eef1f4; }
+  #view { position: absolute; inset: 0 0 0 300px; }
+  #ui { position: absolute; top: 0; left: 0; bottom: 0; width: 300px; box-sizing: border-box; padding: 16px;
+        background: #fff; border-right: 1px solid #ddd; overflow-y: auto; font-size: 13px; color: #222; }
+  h1 { font-size: 17px; margin: 0 0 2px; }
+  .sub { color: #777; margin: 0 0 12px; font-size: 12px; }
+  h2 { font-size: 13px; margin: 16px 0 6px; text-transform: uppercase; color: #555; letter-spacing: .5px; }
+  label { display: block; margin: 8px 0 2px; }
+  .btns button { margin: 2px 2px 2px 0; padding: 4px 8px; border: 1px solid #bbb; background: #f6f6f6; border-radius: 4px; cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 2px 4px; border-bottom: 1px solid #eee; vertical-align: top; }
+  td:last-child { text-align: right; font-weight: 600; white-space: nowrap; }
+  .m { color: #1a7f37; } .d { color: #b35900; }
+  .lbl { font: 600 11px Segoe UI, Arial; padding: 1px 4px; border-radius: 3px; background: rgba(255,255,255,.9); border: 1px solid #888; white-space: nowrap; }
+  .lbl.m { border-color: #1a7f37; } .lbl.d { border-color: #b35900; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>Radar LD2450</h1>
+  <p class="sub">Lato antenne in alto. I pin escono dritti dal retro (5 mm), con i Dupont infilati. Posizione dei pin indicativa.</p>
+  <label><input id="dims" type="checkbox" checked> Mostra quote</label>
+  <h2>Viste</h2>
+  <div class="btns">
+    <button data-v="34">3/4</button>
+    <button data-v="top">Alto (antenne)</button>
+    <button data-v="side">Lato</button>
+  </div>
+  <h2>Quote (mm)</h2>
+  <table id="tab"></table>
+  <p class="sub" style="margin-top:8px"><span class="m">Verde</span> = misurato da te oggi.<br>
+  <span class="d">Arancio</span> = da datasheet o stimato, da confermare.</p>
+</div>
+<div id="view"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+// x = larghezza, z = lunghezza (0 = lato connettore), y = altezza (0 = retro PCB)
+const Q = { W: [15, 'm'], L: [44, 'm'], T: [1.3, 'd'], front: [1.05, 'd'], back: [1.25, 'd'], pin: [5, 'm'] };
+const v = k => Q[k][0];
+const W = v('W'), L = v('L'), T = v('T');
+const rows = [
+  ['Modello scritto sul PCB', 'LD2450 ?', 'd'],
+  ['Scheda L x P', `${L} x ${W}`, 'm'],
+  ['Spessore scheda', T + ' ?', 'd'],
+  ['Componenti lato antenne', v('front') + ' ?', 'd'],
+  ['Componenti sul retro', v('back') + ' ?', 'd'],
+  ['Pin perpendicolari sul retro', v('pin'), 'm'],
+  ['Dupont infilato', 14, 'm'],
+];
+document.getElementById('tab').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td class="${r[2]}">${r[1]}</td></tr>`).join('');
+
+const host = document.getElementById('view');
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef1f4);
+const cam = new THREE.PerspectiveCamera(35, 1, 1, 3000);
+const ren = new THREE.WebGLRenderer({ antialias: true }); host.appendChild(ren.domElement);
+const lab = new CSS2DRenderer(); Object.assign(lab.domElement.style, { position: 'absolute', top: '0', pointerEvents: 'none' }); host.appendChild(lab.domElement);
+const ctl = new OrbitControls(cam, ren.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
+const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(60, 120, 120); scene.add(dl);
+const M = (c, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, side: THREE.DoubleSide, ...x });
+function box(x0, x1, y0, y1, z0, z1, mat) { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); scene.add(m); return m; }
+const grid = new THREE.GridHelper(120, 24, 0xaaaaaa, 0xd5d9de); grid.position.set(W / 2, -27, L / 2); scene.add(grid);
+
+box(0, W, 0, T, 0, L, M(0x2e7d32));
+const gold = M(0xd4af37, { metalness: .8, roughness: .3 });
+for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) box(2 + i * 6.5, 6 + i * 6.5, T, T + 0.05, 22 + j * 5, 25 + j * 5, gold);   // antenne
+box(3, 12, T, T + v('front'), 6, 16, M(0x222222));                                                     // chip
+box(2, W - 2, -v('back'), 0, 4, L - 4, M(0x333333));                                                   // retro
+// pin perpendicolari sul retro (5 mm) + Dupont infilati (14), in fondo alla scheda
+for (let i = 0; i < 4; i++) { const x = W / 2 - 3.81 + i * 2.54;
+  box(x - .32, x + .32, -5, 0, L - 4 - .32, L - 4 + .32, M(0xd4af37, { metalness: .8, roughness: .3 }));
+  box(x - 1.2, x + 1.2, -14, -1, L - 4 - 1.2, L - 4 + 1.2, M(0x222222));
+  box(x - .5, x + .5, -26, -14, L - 4 - .5, L - 4 + .5, M([0xd32f2f, 0x222222, 0x1976d2, 0xfbc02d][i])); }
+
+const dimG = new THREE.Group(); scene.add(dimG);
+const lm = new THREE.LineBasicMaterial({ color: 0x333333 });
+const line = (a, c) => dimG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, c]), lm));
+function label(t, c, p) { const d = document.createElement('div'); d.className = 'lbl ' + c; d.textContent = t; const o = new CSS2DObject(d); o.position.copy(p); dimG.add(o); }
+const V = THREE.Vector3, yT = T + 2;
+line(new V(-4, yT, 0), new V(-4, yT, L)); label(`${L}`, 'm', new V(-8, yT, L / 2));
+line(new V(0, yT, L + 4), new V(W, yT, L + 4)); label(`${W}`, 'm', new V(W / 2, yT, L + 8));
+line(new V(W + 4, 0, L - 4), new V(W + 4, -5, L - 4)); label('pin 5', 'm', new V(W + 9, -2.5, L - 4));
+line(new V(W + 4, -5, L - 4), new V(W + 4, -19, L - 4)); label('Dupont 14', 'm', new V(W + 11, -12, L - 4));
+
+document.getElementById('dims').onchange = e => { dimG.visible = e.target.checked; lab.domElement.style.display = e.target.checked ? '' : 'none'; };
+const C = new V(W / 2, 0, L / 2 - 6);
+const VIEWS = { '34': [-80, 90, 110], top: [0.01, 160, 0.01], side: [150, 10, 0.01] };
+function setView(k) { cam.position.copy(C).add(new V(...VIEWS[k])); ctl.target.copy(C); ctl.update(); }
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+setView('34');
+function resize() { const w = host.clientWidth, h = host.clientHeight; ren.setSize(w, h); lab.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); lab.render(scene, cam); });
+</script>
+</body>
+</html>

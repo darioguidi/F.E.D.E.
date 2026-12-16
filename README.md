@@ -27,7 +27,7 @@ Robot da compagnia da scrivania con ESP32: occhi animati su display touch, radar
 | [`hardware/step/`](hardware/step/) | Gli stessi pezzi in STEP, per Fusion 360 |
 | [`hardware/componenti.md`](hardware/componenti.md) | Lista componenti con link (AliExpress e Amazon.it) |
 | [`docs/`](docs/) | Logo (`hardware/cad/genera_logo.py`) e anteprima del telaio (`hardware/cad/render_anteprima.py`) |
-| [`preview/`](preview/) | Anteprime 3D HTML: telaio e singoli componenti con le misure reali |
+| [`preview/`](preview/) | Anteprima 3D del telaio aggiornato con i componenti (`fede_preview.html`, rigenerata da `fede_telaio.py`) |
 
 ## Guida rapida
 1. Compra i componenti della [lista](hardware/componenti.md).

@@ -298,6 +298,10 @@ for side in (0, 1):
         for hd in SV_HOLE:
             b1 = b1.cut(cyl(hr, (SVX + sg * hd / 2, yw0 - 1, AZ), (0, 1, 0), T + PAD + 2))
         xa, xb_ = sorted((SVX + sg * SV_HOLE[0] / 2, SVX + sg * SV_HOLE[1] / 2))
+        # FIX v5.1: il foro interno era tangente al foro del corpo (spigolo non-manifold in Bambu Studio):
+        # l'asola arriva fino al foro del corpo (in quel punto il materiale era gia' spessore zero)
+        xbody = SVX + sg * (SV_BODY_L / 2 + MARG - 0.1)
+        xa, xb_ = (xa, max(xb_, xbody)) if sg < 0 else (min(xa, xbody), xb_)
         b1 = b1.cut(bx(xa, xb_, yw0 - 1, yw1 + 1, AZ - hr, AZ + hr))
 # fondo aperto sotto il corpo dei servo (con ruote da 56 il corpo scende a 0,75 mm dal fondo)
 for yy0, yy1 in ((T + PAD, T + 20), (W - T - 20, W - T - PAD)):
@@ -340,8 +344,12 @@ def prism(off, z0, z1, r):
 
 # FIX v1: la cavita' ha gli spigoli raccordati con raggio RF - T (prima erano vivi e
 # il raccordo esterno R10 bucava la parete da 2,5 mm lungo i 4 spigoli)
-body = prism(0, B2_FLOOR, ZTOP, RF).cut(prism(T, B2_FLOOR - 0.01, ZTOP + 1, RF - T))
-floor = rbox(0, D, 0, W, B1_TOP, B2_FLOOR, RF)
+outer = prism(0, B2_FLOOR, ZTOP, RF)
+body = outer.cut(prism(T, B2_FLOOR - 0.01, ZTOP + 1, RF - T))
+# FIX v5.1: il fondo e' l'estrusione verticale della sezione inferiore della testa. Prima era un rbox R10:
+# sugli spigoli frontali inclinati la sezione del raccordo e' un'ellisse (10,35 x 10), non un cerchio,
+# e la striscia sottile tra le due curve dava bordi aperti nella mesh (Bambu Studio)
+floor = cq.Workplane("XY").add(cq.Solid.extrudeLinear(outer.faces("<Z").val(), cq.Vector(0, 0, B1_TOP - B2_FLOOR)))
 # FIX v3: incastro verso il blocco 1 PIENO (prima era un anello da 1,5 mm che sporgeva sotto il fondo:
 # in stampa il pezzo poggiava solo sull'anello e il fondo restava sospeso a 3 mm dal piatto).
 # Ora il fondo scende tutto fino a B1_TOP - 3 dentro le pareti del blocco 1: si stampa con il fondo sul piatto.
@@ -400,7 +408,9 @@ hx, hy = BB[0] / 2 + 0.25 + CL, BB[1] / 2 + 0.25 + CL   # sede breadboard + 0,5 
 for sx in (-1, 1):
     for sy in (-1, 1):
         cx_, cy_ = XB + sx * hx, YB + sy * hy
-        b2 = b2.union(bx(min(cx_, cx_ + sx * 1.5), max(cx_, cx_ + sx * 1.5), min(cy_, cy_ - sy * 7), max(cy_, cy_ - sy * 7), B2_FLOOR, B2_FLOOR + 3))
+        # FIX v5.1: il braccio lungo y copre anche il quadratino d'angolo (prima i due bracci si toccavano
+        # solo lungo uno spigolo: spigolo non-manifold in Bambu Studio)
+        b2 = b2.union(bx(min(cx_, cx_ + sx * 1.5), max(cx_, cx_ + sx * 1.5), min(cy_ + sy * 1.5, cy_ - sy * 7), max(cy_ + sy * 1.5, cy_ - sy * 7), B2_FLOOR, B2_FLOOR + 3))
         b2 = b2.union(bx(min(cx_, cx_ - sx * 7), max(cx_, cx_ - sx * 7), min(cy_, cy_ + sy * 1.5), max(cy_, cy_ + sy * 1.5), B2_FLOOR, B2_FLOOR + 3))
 
 # MPU: 2 colonnine (fori 3 mm a MPU_HOLE di distanza, sul lato lungo opposto al pettine), foro guida 1,6 per M2 autofilettante

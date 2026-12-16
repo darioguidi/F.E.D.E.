@@ -25,6 +25,7 @@ Robot da compagnia da scrivania con ESP32: occhi animati su display touch, radar
 | [`hardware/misure.md`](hardware/misure.md) | Scheda delle misure da prendere sui componenti reali |
 | [`hardware/stl/`](hardware/stl/) | Pezzi da stampare: base, testa, tettuccio |
 | [`hardware/step/`](hardware/step/) | Gli stessi pezzi in STEP, per Fusion 360 |
+| [`hardware/3mf/`](hardware/3mf/) | Progetti Bambu Studio pronti per la Bambu Lab A1 (PLA Basic, 0.20mm Standard, piatto Textured PEI), uno per pezzo |
 | [`hardware/componenti.md`](hardware/componenti.md) | Lista componenti con link (AliExpress e Amazon.it) |
 | [`docs/`](docs/) | Logo (`hardware/cad/genera_logo.py`) e anteprima del telaio (`hardware/cad/render_anteprima.py`) |
 | [`preview/`](preview/) | Anteprima 3D del telaio aggiornato con i componenti (`fede_preview.html`, rigenerata da `fede_telaio.py`) |
